@@ -1,6 +1,6 @@
 # Headless Commander on Linux
 
-Status: accepted, 2026-11-26. Tracked in [issue #50](https://github.com/ryanhelms/agent-commander/issues/50). Part of milestone M4 in the [MVP plan](../MVP-PLAN.md).
+Status: accepted, 2026-11-26. Tracked in [issue #50](https://github.com/Helms-AI/agent-commander/issues/50). Part of milestone M4 in the [MVP plan](../MVP-PLAN.md).
 
 ## Goal
 
@@ -22,17 +22,12 @@ Deploying is a product feature, written in Go. The Python relay deploy tool (`mu
 | `remote.py` | Was Python. Now `commander-relay deploy`, in Go. |
 | GitHub releases | `build.yml` publishes prereleases from `v*-*` tags. v0.1.0-pilot.4 was the first. |
 
-## Constraint: the repository is private
+## Download options
 
-The repository is private, so its release assets need a GitHub credential to download. An anonymous `curl … | sh` fails with HTTP 404. Choose one of these before building the one-liner:
+[Agent Commander releases](https://github.com/Helms-AI/agent-commander/releases) are public. Choose the download method that fits the host.
 
-| Option | One-liner on the server | Trade-off |
-| --- | --- | --- |
-| **A. Publish headless assets publicly** (a public `agent-commander-releases` repository, or make this one public) | `curl -fsSL https://github.com/ryanhelms/agent-commander-releases/releases/latest/download/install.sh \| sh` | Simplest. The binaries become public. Source stays private. |
-| **B. Use the server's `gh` login** | `gh release download -R ryanhelms/agent-commander -p install.sh -O - \| sh` | Works now. The server needs `gh` and a login with read access. |
-| **C. Push from the Mac only** | none on the server; `agentctl host deploy user@server` on the Mac | The server needs no GitHub access or token. There is no server-side one-liner. |
-
-**Decision: support both B and C.** C is built first, because it needs no change to the repository's access and keeps tokens off servers. B is the server one-liner while the repository is private. When the repository becomes public, A replaces B with the same `install.sh`. Only the download step changes: `install.sh` uses `gh release download` when `gh` is logged in and falls back to an anonymous HTTPS download, so it already works for A.
+- On Linux, `install.sh` uses `gh release download` when `gh` is signed in and falls back to anonymous HTTPS. The example below sets `AGENT_COMMANDER_REPO` so installers published before the transfer also use the organization repository.
+- On the Mac, `agentctl host deploy user@server` downloads and verifies the release before streaming it to the server. The server needs no GitHub access.
 
 ## Release assets
 
@@ -41,14 +36,14 @@ Add these assets to each release built by `build.yml`, and list them in `SHA256S
 - `agent-commander-headless-linux-amd64.tar.gz` and `agent-commander-headless-linux-arm64.tar.gz`. Each holds the static `agentctl` binary, the systemd unit template and a `VERSION` file that records the Commander version and the API version.
 - `install.sh`. This is the only part not written in Go, because a new server has no Go binary yet. It is short POSIX `sh` that does four things: detect the architecture, download the archive and `SHA256SUMS`, verify the checksum, and run `agentctl host install`. Everything after that runs in Go.
 
-The workflow does not request GitHub artifact attestations: GitHub refuses them for private repositories owned by a personal account. Request them with `actions/attest-build-provenance` if the repository becomes public. A deploy verifies an attestation with `gh attestation verify` when one exists, and otherwise relies on `SHA256SUMS`.
+A deploy verifies an attestation with `gh attestation verify` when one exists, and otherwise relies on `SHA256SUMS`.
 
 `build.yml` builds each binary with `-ldflags "-X agentcommander/internal/buildinfo.Version=TAG"`. `go run ./packaging/headless` checks that each binary is a static Linux executable for its architecture and stamped with the tag, then writes reproducible archives.
 
-**"Latest" and prereleases.** `gh release download` without a tag fetches GitHub's latest release, which never includes a prerelease. The workflow publishes every pilot as a prerelease. After checking a pilot, mark it as the latest release so the one-liner without a tag finds it (see [RELEASING.md](RELEASING.md)). To install a pilot that is not marked latest, name its tag:
+**"Latest" and prereleases.** `gh release download` without a tag fetches GitHub's latest release, which never includes a prerelease. The workflow publishes every pilot as a prerelease. After checking a pilot, mark it as the latest release so the one-liner without a tag finds it (see [RELEASING.md](../RELEASING.md)). To install a pilot that is not marked latest, name its tag:
 
 ```sh
-gh release download v0.1.0-pilot.5 -R ryanhelms/agent-commander -p install.sh -O - | sh -s -- v0.1.0-pilot.5
+gh release download v0.1.0-pilot.5 -R Helms-AI/agent-commander -p install.sh -O - | AGENT_COMMANDER_REPO=Helms-AI/agent-commander sh -s -- v0.1.0-pilot.5
 ```
 
 Without a version argument, `install.sh` installs the newest `v*` release that is not a draft, prereleases included. It reads the list through `gh api`, which older `gh` releases such as 2.23 in Debian 12 support.

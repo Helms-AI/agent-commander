@@ -1,6 +1,6 @@
 # User plugins
 
-Users add their own tools to Commander as plugins, without compiling them into `agentctl`. Increment 1 ships read tools. [Issue #152](https://github.com/ryanhelms/agent-commander/issues/152) · [Package](../internal/plugins) · [Example plugin](../examples/plugins/hello)
+Users add their own tools to Commander as plugins, without compiling them into `agentctl`. Increment 1 ships read tools. [Issue #152](https://github.com/Helms-AI/agent-commander/issues/152) · [Package](../internal/plugins) · [Example plugin](../examples/plugins/hello)
 
 > **Proposed successor.** The [plugin platform plan](PLUGIN-PLATFORM.md) proposes one contribution registry for system and third-party plugins. It supersedes increments 3 to 5 below once accepted. Until then this document describes what ships.
 
@@ -62,7 +62,7 @@ Installing grants nothing. `grant` checks the tool version and the settings agai
 
 ## Live binding
 
-A running service applies installs, upgrades, removals, grants and revokes without a restart, whether they come from `agentctl plugin` in another process or from the cockpit's routes. [Issue #277](https://github.com/ryanhelms/agent-commander/issues/277)
+A running service applies installs, upgrades, removals, grants and revokes without a restart, whether they come from `agentctl plugin` in another process or from the cockpit's routes. [Issue #277](https://github.com/Helms-AI/agent-commander/issues/277)
 
 - **What it watches.** The service compares the device, inode, size, time and mode of `installed.json` and `tool-grants.json` with what it last loaded. It checks every second, before it creates a coordinator, before `GET /v1/plugins`, and after each grant or revoke through its routes. Commander writes both files by renaming a new file over the old one, so every write changes the inode.
 - **What a change does.** On a change the service builds a new binding: it reads both files, checks each plugin's digest, binds every grant and updates the contribution registry, whose stream then carries the change. A plugin version that was already running keeps its process.
@@ -90,7 +90,7 @@ A plugin whose installed files no longer match its digest is reported when the s
 
 ## Declarative pages
 
-A schema 2 plugin can contribute a `declarative` page that Commander draws with its own components. [Issue #292](https://github.com/ryanhelms/agent-commander/issues/292) · [Protocol and vocabulary](../plugin-api/README.md#declarative-pages)
+A schema 2 plugin can contribute a `declarative` page that Commander draws with its own components. [Issue #292](https://github.com/Helms-AI/agent-commander/issues/292) · [Protocol and vocabulary](../plugin-api/README.md#declarative-pages)
 
 - The page tree comes from a static file in the package, or from the plugin through `agentcommander/page/render`. These `agentcommander/*` messages share the plugin's stdio pipe with MCP; the service routes them past the MCP SDK and matches its own requests by ID.
 - The plugin pushes data with `agentcommander/page/data` notifications. The service keeps each source's last value, and drops an update over 64 KiB, over 10 a second per source (bursts of 20), for a source no page declares, or outside the vocabulary. It counts each drop and logs it at most once a second per source.
@@ -107,7 +107,7 @@ These are owner routes, like the rest of this page's. A plugin's own routes unde
 
 ## Cockpit Plugins page (increment 2)
 
-The cockpit's **Plugins** mode lists installed plugins, their problems and their per-project grants, grants and revokes tools, and shows the tail of `plugin.log`. It talks to owner-only service routes ([`internal/service/plugins.go`](../internal/service/plugins.go)). A request that carries a bearer credential or arrives through the hosted relay is refused with 403, as for the harness routes. [Issue #180](https://github.com/ryanhelms/agent-commander/issues/180)
+The cockpit's **Plugins** mode lists installed plugins, their problems and their per-project grants, grants and revokes tools, and shows the tail of `plugin.log`. It talks to owner-only service routes ([`internal/service/plugins.go`](../internal/service/plugins.go)). A request that carries a bearer credential or arrives through the hosted relay is refused with 403, as for the harness routes. [Issue #180](https://github.com/Helms-AI/agent-commander/issues/180)
 
 | Route | Does |
 | --- | --- |
@@ -117,7 +117,7 @@ The cockpit's **Plugins** mode lists installed plugins, their problems and their
 | `GET /v1/plugins/{id}/log` | The last 16 KiB of `plugin.log`, starting at a line boundary |
 | `POST /v1/plugins/{id}/enable`, `/disable` | No body. Enables or disables the plugin and answers with the list. Each plugin carries `state`: `enabled`, `running`, `degraded` or `disabled` |
 
-The page shows each change as applied when the route answers, and never asks for a restart against a service with live binding. It puts a switch at the end of each plugin's row for enable and disable. Because a running coordinator keeps the tools it started with, the page's sentences name the next coordinator. Against a service that sends no `state`, it offers no switch and keeps the restart wording, with the restart note only while `restart_required` is true. [Issue #284](https://github.com/ryanhelms/agent-commander/issues/284)
+The page shows each change as applied when the route answers, and never asks for a restart against a service with live binding. It puts a switch at the end of each plugin's row for enable and disable. Because a running coordinator keeps the tools it started with, the page's sentences name the next coordinator. Against a service that sends no `state`, it offers no switch and keeps the restart wording, with the restart note only while `restart_required` is true. [Issue #284](https://github.com/Helms-AI/agent-commander/issues/284)
 
 Grant changes return the same body as the list, after the service has bound the change. Each grant carries `active`, true when the service has bound it as written, and each plugin carries `loaded`, true when the service has bound that version and digest. `load_error` appears when the files on disk are not bound, such as a grant for a checkout that is gone; the service keeps its previous binding. `restart_required` is false, because plugins and grants bind live. It is true only for a service built without live plugin binding, as tests build it, when its installed plugins have changed.
 

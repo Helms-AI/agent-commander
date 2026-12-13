@@ -1,6 +1,6 @@
 # Commander network: relays over a tailnet
 
-Status: proposal, 2026-11-26. Builds on remote relay deployment ([PR #45](https://github.com/ryanhelms/agent-commander/pull/45)). Tracked in the GitHub issue linked from the PR that adds this file.
+Status: proposal, 2026-11-26. Builds on remote relay deployment ([PR #45](https://github.com/Helms-AI/agent-commander/pull/45)). Tracked in the GitHub issue linked from the PR that adds this file.
 
 ## Goal
 

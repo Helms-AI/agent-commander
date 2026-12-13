@@ -1,6 +1,6 @@
 # Commander network: relay discovery
 
-Status: proposal, 2026-11-27. Tracked in [#75](https://github.com/ryanhelms/agent-commander/issues/75). Builds on [Servers](COMMANDER-NETWORK-SERVERS.md) and [relays over a tailnet](COMMANDER-NETWORK-TAILNET.md).
+Status: proposal, 2026-11-27. Tracked in [#75](https://github.com/Helms-AI/agent-commander/issues/75). Builds on [Servers](COMMANDER-NETWORK-SERVERS.md) and [relays over a tailnet](COMMANDER-NETWORK-TAILNET.md).
 
 ## Goal
 

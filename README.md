@@ -6,7 +6,7 @@ The multiplayer pilot adds a menu bar panel for sign-in, friend requests, and sh
 
 ## Download the pilot
 
-Open [GitHub Releases](https://github.com/ryanhelms/agent-commander/releases). Choose an Agent Commander pilot release and download the universal macOS ZIP and `SHA256SUMS`. Compare the ZIP's hash with its entry in the manifest before extracting it.
+Open [GitHub Releases](https://github.com/Helms-AI/agent-commander/releases). Choose an Agent Commander pilot release and download the universal macOS ZIP and `SHA256SUMS`. Compare the ZIP's hash with its entry in the manifest before extracting it.
 
 ```sh
 shasum -a 256 Agent-Commander-Multiplayer-Pilot-macOS-universal.zip
@@ -133,7 +133,7 @@ The headless service is the Commander service with no app, running on a Linux se
 
 ```sh
 agentctl host releases
-agentctl host deploy ops@server --version v0.2.0-pilot.4 --sudo-linger
+agentctl host deploy ops@server --version v0.1.0-pilot.5 --sudo-linger
 ```
 
 `deploy` downloads the release for the server's architecture, checks it against `SHA256SUMS` and, when GitHub published one, its build attestation. It streams the archive over SSH and refuses a release whose API version differs from this Commander unless you pass `--force`. Then the server installs it and waits for it to report healthy. A new version that does not start rolls back to the previous one. Use `--version` to pick a release, or leave it out for the newest. `--sudo-linger` keeps the service running after you log out. `--install-prerequisites` installs git, tmux and curl with the server's package manager.
@@ -144,10 +144,10 @@ agentctl host rollback ops@server
 agentctl host remove ops@server
 ```
 
-To install on the server itself, run the one-liner there. It needs `gh` signed in with access to this repository:
+To install on the server itself, run this command there with `gh` signed in. The repository override points this older pilot installer at the new GitHub location.
 
 ```sh
-gh release download v0.2.0-pilot.4 -R ryanhelms/agent-commander -p install.sh -O - | sh -s -- v0.2.0-pilot.4
+gh release download v0.1.0-pilot.5 -R Helms-AI/agent-commander -p install.sh -O - | AGENT_COMMANDER_REPO=Helms-AI/agent-commander sh -s -- v0.1.0-pilot.5
 ```
 
 The service also needs Node 24 or newer, Claude Code, the Claude ACP adapter and a Claude sign-in on the server. `agentctl host doctor` on the server lists what is missing. [Headless Commander](design/HEADLESS-COMMANDER.md)

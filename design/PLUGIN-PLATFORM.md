@@ -1,6 +1,6 @@
 # Plugin platform: architecture plan
 
-Status: proposed, 2026-11-29. [Issue #265](https://github.com/ryanhelms/agent-commander/issues/265). This is the architecture plan. The [implementation plan](PLUGIN-PLATFORM-IMPLEMENTATION.md) lists the issues, owners and acceptance checks. Every pattern named here is proposed until the [decision record](PATTERN-DECISIONS.md) records it with evidence.
+Status: proposed, 2026-11-29. [Issue #265](https://github.com/Helms-AI/agent-commander/issues/265). This is the architecture plan. The [implementation plan](PLUGIN-PLATFORM-IMPLEMENTATION.md) lists the issues, owners and acceptance checks. Every pattern named here is proposed until the [decision record](PATTERN-DECISIONS.md) records it with evidence.
 
 ## Outcome
 

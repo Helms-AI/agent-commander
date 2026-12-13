@@ -1,6 +1,6 @@
 # Plugin platform: implementation plan
 
-Status: proposed, 2026-11-29. [Issue #269](https://github.com/ryanhelms/agent-commander/issues/269). Tracking: [#358](https://github.com/ryanhelms/agent-commander/issues/358). This plan implements the [plugin platform architecture](PLUGIN-PLATFORM.md). Read that first; this document does not repeat its reasoning.
+Status: proposed, 2026-11-29. [Issue #269](https://github.com/Helms-AI/agent-commander/issues/269). Tracking: [#358](https://github.com/Helms-AI/agent-commander/issues/358). This plan implements the [plugin platform architecture](PLUGIN-PLATFORM.md). Read that first; this document does not repeat its reasoning.
 
 ## How the work runs
 
@@ -20,11 +20,11 @@ Goal: One source of truth that Go, Swift and both SDKs are generated from. No be
 
 | Item | Owner | Work | Done when | After |
 | --- | --- | --- | --- | --- |
-| [0.1](https://github.com/ryanhelms/agent-commander/issues/270) | B | **Write the plugin contract.** JSON Schema for manifest schema 2 and for each kernel extension point's contribution: navigation, pages, themes, layouts, commands, routes, events, tools, state. Include the `mcpbridge` tool list and the tray verbs, which 0.4 generates from. | Every schema validates its example files in a Go test | — |
-| [0.2](https://github.com/ryanhelms/agent-commander/issues/271) | B | **Generate Go and Swift types from the contract.** `make generate`, and a CI check that fails on drift. | CI fails when a schema changes without regenerated code | 0.1 |
-| [0.3](https://github.com/ryanhelms/agent-commander/issues/272) | B | **Read manifest schema 2.** Optional `runtime`, plus `capabilities`, `requires` and `extension_points`. Read schema 1 through an adapter and migrate `installed.json`. | A theme-only manifest installs; the schema 1 example plugin still installs and runs | 0.2 |
-| [0.4](https://github.com/ryanhelms/agent-commander/issues/273) | F | **Generate the tool and tray verb enums.** Replace the hand-copied `CommanderTool` and `MultiplayerVerb` enums with generated ones. | A tool added in Go appears in Swift after `make generate`; existing tests pass | 0.2 |
-| [0.5](https://github.com/ryanhelms/agent-commander/issues/274) | B | **Describe the service routes in the contract.** One entry per route: path, method, request and response shape, and the auth class it should have. This is the input to 1.2 and 5.16. | A test fails when a registered route has no entry | 0.1 |
+| [0.1](https://github.com/Helms-AI/agent-commander/issues/270) | B | **Write the plugin contract.** JSON Schema for manifest schema 2 and for each kernel extension point's contribution: navigation, pages, themes, layouts, commands, routes, events, tools, state. Include the `mcpbridge` tool list and the tray verbs, which 0.4 generates from. | Every schema validates its example files in a Go test | — |
+| [0.2](https://github.com/Helms-AI/agent-commander/issues/271) | B | **Generate Go and Swift types from the contract.** `make generate`, and a CI check that fails on drift. | CI fails when a schema changes without regenerated code | 0.1 |
+| [0.3](https://github.com/Helms-AI/agent-commander/issues/272) | B | **Read manifest schema 2.** Optional `runtime`, plus `capabilities`, `requires` and `extension_points`. Read schema 1 through an adapter and migrate `installed.json`. | A theme-only manifest installs; the schema 1 example plugin still installs and runs | 0.2 |
+| [0.4](https://github.com/Helms-AI/agent-commander/issues/273) | F | **Generate the tool and tray verb enums.** Replace the hand-copied `CommanderTool` and `MultiplayerVerb` enums with generated ones. | A tool added in Go appears in Swift after `make generate`; existing tests pass | 0.2 |
+| [0.5](https://github.com/Helms-AI/agent-commander/issues/274) | B | **Describe the service routes in the contract.** One entry per route: path, method, request and response shape, and the auth class it should have. This is the input to 1.2 and 5.16. | A test fails when a registered route has no entry | 0.1 |
 
 Each issue also names its main files.
 
@@ -34,17 +34,17 @@ The shell and the service build themselves from contributions. Nothing looks dif
 
 | Item | Owner | Work | Done when | After |
 | --- | --- | --- | --- | --- |
-| [1.1](https://github.com/ryanhelms/agent-commander/issues/275) | B | **Service contribution registry.** Typed points, an owner and version per contribution, add and remove while running, a snapshot and an owner-only change stream. | A test adds and removes a contribution and a connected stream sees both | 0.2 |
-| [1.2](https://github.com/ryanhelms/agent-commander/issues/276) | B | **Declare an auth class on every route.** Owner, worker, device or plugin. Remove the inline `actor != ""` checks. | A table test lists every route with its class; a worker token is refused on every owner route | 0.5 |
-| [1.3](https://github.com/ryanhelms/agent-commander/issues/277) | B | **Bind plugins and grants live.** No restart. A running worker keeps the tool versions it started with. | Grant a tool with the service running; the next worker sees it | 1.1 |
-| [1.4](https://github.com/ryanhelms/agent-commander/issues/278) | B | **Plugin-owned extension points for system plugins.** A system plugin declares a point with a schema; the registry validates contributions against it. | An invalid contribution is refused with the schema error | 1.1 |
-| [1.5](https://github.com/ryanhelms/agent-commander/issues/279) | B | **Enable and disable a third-party plugin.** Lifecycle states (installed, consented, enabled, running, degraded, disabled, removed) and owner routes to enable and disable. Disabling withdraws contributions, stops the process and keeps the data. | Disable removes the plugin's tools from the next worker; enable restores them | 1.3 |
-| [1.6](https://github.com/ryanhelms/agent-commander/issues/280) | F | **Build navigation from contributions.** App registry and a system plugin protocol in Swift. `CommanderNavigation` comes from contributions, with the ordering rule and stable ⌘-numbers. | `ShellNavigationTests` and `ShellLiveTests` pass unchanged | 0.2 |
-| [1.7](https://github.com/ryanhelms/agent-commander/issues/281) | F | **Page router on the registry.** A place ID resolves to a page builder, replacing the if/else chain. | Every existing place opens the same page | 1.6 |
-| [1.8](https://github.com/ryanhelms/agent-commander/issues/282) | F | **Commands and shortcuts on the registry.**  | `CockpitShortcutTests` pass unchanged | 1.6 |
-| [1.9](https://github.com/ryanhelms/agent-commander/issues/283) | F | **Mirror the service registry in the app.** Follow the change stream and cache the last third-party snapshot for offline use. | With the service stopped, the shell and every system page still draw | 1.1, 1.6 |
-| [1.10](https://github.com/ryanhelms/agent-commander/issues/284) | F | **Plugins page: live changes, enable and disable.** Remove the restart-required notice. Add enable and disable to a plugin's row. | A grant or a disable shows as applied at once | 1.3, 1.5 |
-| [1.11](https://github.com/ryanhelms/agent-commander/issues/285) | V | **Verify phase 1: no visible change.** Compare every mode with its approved capture. | Captures match for Agents, Network, People, Teams, Harnesses, Plugins and Settings | 1.7, 1.8, 1.10 |
+| [1.1](https://github.com/Helms-AI/agent-commander/issues/275) | B | **Service contribution registry.** Typed points, an owner and version per contribution, add and remove while running, a snapshot and an owner-only change stream. | A test adds and removes a contribution and a connected stream sees both | 0.2 |
+| [1.2](https://github.com/Helms-AI/agent-commander/issues/276) | B | **Declare an auth class on every route.** Owner, worker, device or plugin. Remove the inline `actor != ""` checks. | A table test lists every route with its class; a worker token is refused on every owner route | 0.5 |
+| [1.3](https://github.com/Helms-AI/agent-commander/issues/277) | B | **Bind plugins and grants live.** No restart. A running worker keeps the tool versions it started with. | Grant a tool with the service running; the next worker sees it | 1.1 |
+| [1.4](https://github.com/Helms-AI/agent-commander/issues/278) | B | **Plugin-owned extension points for system plugins.** A system plugin declares a point with a schema; the registry validates contributions against it. | An invalid contribution is refused with the schema error | 1.1 |
+| [1.5](https://github.com/Helms-AI/agent-commander/issues/279) | B | **Enable and disable a third-party plugin.** Lifecycle states (installed, consented, enabled, running, degraded, disabled, removed) and owner routes to enable and disable. Disabling withdraws contributions, stops the process and keeps the data. | Disable removes the plugin's tools from the next worker; enable restores them | 1.3 |
+| [1.6](https://github.com/Helms-AI/agent-commander/issues/280) | F | **Build navigation from contributions.** App registry and a system plugin protocol in Swift. `CommanderNavigation` comes from contributions, with the ordering rule and stable ⌘-numbers. | `ShellNavigationTests` and `ShellLiveTests` pass unchanged | 0.2 |
+| [1.7](https://github.com/Helms-AI/agent-commander/issues/281) | F | **Page router on the registry.** A place ID resolves to a page builder, replacing the if/else chain. | Every existing place opens the same page | 1.6 |
+| [1.8](https://github.com/Helms-AI/agent-commander/issues/282) | F | **Commands and shortcuts on the registry.**  | `CockpitShortcutTests` pass unchanged | 1.6 |
+| [1.9](https://github.com/Helms-AI/agent-commander/issues/283) | F | **Mirror the service registry in the app.** Follow the change stream and cache the last third-party snapshot for offline use. | With the service stopped, the shell and every system page still draw | 1.1, 1.6 |
+| [1.10](https://github.com/Helms-AI/agent-commander/issues/284) | F | **Plugins page: live changes, enable and disable.** Remove the restart-required notice. Add enable and disable to a plugin's row. | A grant or a disable shows as applied at once | 1.3, 1.5 |
+| [1.11](https://github.com/Helms-AI/agent-commander/issues/285) | V | **Verify phase 1: no visible change.** Compare every mode with its approved capture. | Captures match for Agents, Network, People, Teams, Harnesses, Plugins and Settings | 1.7, 1.8, 1.10 |
 
 ## Phase 2: themes and layouts
 
@@ -52,12 +52,12 @@ A theme or layout arrives as a contribution, including from a plugin with no pro
 
 | Item | Owner | Work | Done when | After |
 | --- | --- | --- | --- | --- |
-| [2.1](https://github.com/ryanhelms/agent-commander/issues/286) | B | **Topic-based event bus.** Per-subscriber filters and redaction, replacing the empty `signalConsole` signal. | A subscriber to one topic receives only that topic; existing streams behave as before | 1.1 |
-| [2.2](https://github.com/ryanhelms/agent-commander/issues/287) | B | **Validate theme and layout contributions.** Check a theme against the role set. Install plugins that have no runtime. | A theme missing a role is refused at install with the role's name | 0.3, 1.1 |
-| [2.3](https://github.com/ryanhelms/agent-commander/issues/288) | F | **Themes as contributions.** Open the `ThemeID` enum. Black glass and Console become contributions of an Appearance system plugin; Preferences lists whatever is registered. | `ThemeTests` pass; an example theme plugin appears in Preferences and applies live | 1.6, 1.9, 2.2 |
-| [2.4](https://github.com/ryanhelms/agent-commander/issues/289) | F | **Layouts as contributions.** Navigation template and density. Bring the grouped sidebar and Needs you first templates to live quality. | Each host template can be chosen in Preferences and passes verification | 2.3 |
-| [2.5](https://github.com/ryanhelms/agent-commander/issues/290) | B | **Example theme and layout plugin.**  | Installs from the folder with no process started | 2.2 |
-| [2.6](https://github.com/ryanhelms/agent-commander/issues/291) | V | **Verify phase 2: themes and layouts.** Each theme and layout in the window, tray and PiP, with Increase Contrast and Reduce Transparency on and off. | Captures recorded; Console, Terminal and Pretty unchanged | 2.3, 2.4 |
+| [2.1](https://github.com/Helms-AI/agent-commander/issues/286) | B | **Topic-based event bus.** Per-subscriber filters and redaction, replacing the empty `signalConsole` signal. | A subscriber to one topic receives only that topic; existing streams behave as before | 1.1 |
+| [2.2](https://github.com/Helms-AI/agent-commander/issues/287) | B | **Validate theme and layout contributions.** Check a theme against the role set. Install plugins that have no runtime. | A theme missing a role is refused at install with the role's name | 0.3, 1.1 |
+| [2.3](https://github.com/Helms-AI/agent-commander/issues/288) | F | **Themes as contributions.** Open the `ThemeID` enum. Black glass and Console become contributions of an Appearance system plugin; Preferences lists whatever is registered. | `ThemeTests` pass; an example theme plugin appears in Preferences and applies live | 1.6, 1.9, 2.2 |
+| [2.4](https://github.com/Helms-AI/agent-commander/issues/289) | F | **Layouts as contributions.** Navigation template and density. Bring the grouped sidebar and Needs you first templates to live quality. | Each host template can be chosen in Preferences and passes verification | 2.3 |
+| [2.5](https://github.com/Helms-AI/agent-commander/issues/290) | B | **Example theme and layout plugin.**  | Installs from the folder with no process started | 2.2 |
+| [2.6](https://github.com/Helms-AI/agent-commander/issues/291) | V | **Verify phase 2: themes and layouts.** Each theme and layout in the window, tray and PiP, with Increase Contrast and Reduce Transparency on and off. | Captures recorded; Console, Terminal and Pretty unchanged | 2.3, 2.4 |
 
 ## Phase 3: declarative pages and SDKs
 
@@ -65,21 +65,21 @@ A third-party plugin shows a native page with no host code written for it. The p
 
 | Item | Owner | Work | Done when | After |
 | --- | --- | --- | --- | --- |
-| [3.1](https://github.com/ryanhelms/agent-commander/issues/292) | B | **Page protocol.** `agentcommander/page/*` methods, the page vocabulary schema, the plugin principal for host calls over the MCP pipe, and data-source notifications with a rate and size budget. | A fixture plugin renders a page and pushes updates; an oversized or too-frequent update is dropped and logged | 1.3, 2.1 |
-| [3.2](https://github.com/ryanhelms/agent-commander/issues/293) | F | **Declarative page renderer.** Map the vocabulary to existing atoms and molecules. Add tree, live list and inspector components. | Every vocabulary element renders in the design preview in both themes | 3.1 |
-| [3.3](https://github.com/ryanhelms/agent-commander/issues/294) | F | **Third-party places and pages in the Plugins mode.** With an offline note when the service is down. | The fixture plugin's place appears on enable and goes on disable, with no restart | 1.10, 3.2 |
-| [3.4](https://github.com/ryanhelms/agent-commander/issues/295) | B | **Conformance suite.** Runs any plugin binary through handshake, version negotiation, deadlines, cancellation, size limits and undeclared capabilities. | The fixture plugin passes; a deliberately broken fixture fails each check | 3.1 |
-| [3.5](https://github.com/ryanhelms/agent-commander/issues/296) | B | **Third-party routes and event subscriptions.** A plugin contributes routes under `/v1/plugins/{id}/…` with the plugin auth class, and subscribes to event topics its capabilities allow. | A fixture route answers its owner; an event outside the plugin's capabilities never reaches it | 1.2, 2.1, 3.1 |
-| [3.6](https://github.com/ryanhelms/agent-commander/issues/297) | F | **Declarative navigation templates.** A third-party layout arranges the host's navigation components. Propose the description format in `DESIGN.md` first. | An example template draws the same places and emits the same navigation actions | 2.4, 3.2 |
-| [3.7](https://github.com/ryanhelms/agent-commander/issues/298) | B | **Fixture page plugin.** A dependency-free example with a page, a live list and an action. | Passes the conformance suite | 3.1 |
-| [3.8](https://github.com/ryanhelms/agent-commander/issues/299) | B | **Plugin author guide.** How to write, test and release a plugin against the contract. | A reader can build the fixture plugin from the guide alone | 3.4, 3.7 |
-| [3.9](https://github.com/ryanhelms/agent-commander/issues/300) | V | **Verify phase 3: fixture plugin page.**  | Captures match the approved mockups | 3.3, 3.6 |
-| [3.10](https://github.com/ryanhelms/agent-commander/issues/301) | X | **Go SDK (public repository).** Generated from the contract. | Its example plugin passes the conformance suite | 3.4 |
-| [3.11](https://github.com/ryanhelms/agent-commander/issues/302) | X | **Node SDK (public repository).** Generated from the contract. The repository does not exist yet. | Its example plugin passes the conformance suite | 3.4 |
-| [3.12](https://github.com/ryanhelms/agent-commander/issues/303) | X | **Plugin template (public repository).** A starter plugin with a release workflow that produces the assets 4.4 expects. | A plugin made from the template installs from its release | 3.10, 4.4 |
-| [3.13](https://github.com/ryanhelms/agent-commander/issues/304) | X | **`adag.mqtt` serves its panel as a declarative page.** Move the bridge's data behind the plugin. Delegated to that plugin's repository. | The plugin passes conformance and shows figures, topic tree, live list and inspector | 3.4 |
-| [3.14](https://github.com/ryanhelms/agent-commander/issues/305) | F | **Remove the MQTT panel from the host.**  | No reference to `adag.mqtt` remains in `Sources/` | 3.13 |
-| [3.15](https://github.com/ryanhelms/agent-commander/issues/306) | V | **Verify the MQTT page.** Compare with the approved MQTT panel capture. | Differences recorded and accepted or fixed | 3.14 |
+| [3.1](https://github.com/Helms-AI/agent-commander/issues/292) | B | **Page protocol.** `agentcommander/page/*` methods, the page vocabulary schema, the plugin principal for host calls over the MCP pipe, and data-source notifications with a rate and size budget. | A fixture plugin renders a page and pushes updates; an oversized or too-frequent update is dropped and logged | 1.3, 2.1 |
+| [3.2](https://github.com/Helms-AI/agent-commander/issues/293) | F | **Declarative page renderer.** Map the vocabulary to existing atoms and molecules. Add tree, live list and inspector components. | Every vocabulary element renders in the design preview in both themes | 3.1 |
+| [3.3](https://github.com/Helms-AI/agent-commander/issues/294) | F | **Third-party places and pages in the Plugins mode.** With an offline note when the service is down. | The fixture plugin's place appears on enable and goes on disable, with no restart | 1.10, 3.2 |
+| [3.4](https://github.com/Helms-AI/agent-commander/issues/295) | B | **Conformance suite.** Runs any plugin binary through handshake, version negotiation, deadlines, cancellation, size limits and undeclared capabilities. | The fixture plugin passes; a deliberately broken fixture fails each check | 3.1 |
+| [3.5](https://github.com/Helms-AI/agent-commander/issues/296) | B | **Third-party routes and event subscriptions.** A plugin contributes routes under `/v1/plugins/{id}/…` with the plugin auth class, and subscribes to event topics its capabilities allow. | A fixture route answers its owner; an event outside the plugin's capabilities never reaches it | 1.2, 2.1, 3.1 |
+| [3.6](https://github.com/Helms-AI/agent-commander/issues/297) | F | **Declarative navigation templates.** A third-party layout arranges the host's navigation components. Propose the description format in `DESIGN.md` first. | An example template draws the same places and emits the same navigation actions | 2.4, 3.2 |
+| [3.7](https://github.com/Helms-AI/agent-commander/issues/298) | B | **Fixture page plugin.** A dependency-free example with a page, a live list and an action. | Passes the conformance suite | 3.1 |
+| [3.8](https://github.com/Helms-AI/agent-commander/issues/299) | B | **Plugin author guide.** How to write, test and release a plugin against the contract. | A reader can build the fixture plugin from the guide alone | 3.4, 3.7 |
+| [3.9](https://github.com/Helms-AI/agent-commander/issues/300) | V | **Verify phase 3: fixture plugin page.**  | Captures match the approved mockups | 3.3, 3.6 |
+| [3.10](https://github.com/Helms-AI/agent-commander/issues/301) | X | **Go SDK (public repository).** Generated from the contract. | Its example plugin passes the conformance suite | 3.4 |
+| [3.11](https://github.com/Helms-AI/agent-commander/issues/302) | X | **Node SDK (public repository).** Generated from the contract. The repository does not exist yet. | Its example plugin passes the conformance suite | 3.4 |
+| [3.12](https://github.com/Helms-AI/agent-commander/issues/303) | X | **Plugin template (public repository).** A starter plugin with a release workflow that produces the assets 4.4 expects. | A plugin made from the template installs from its release | 3.10, 4.4 |
+| [3.13](https://github.com/Helms-AI/agent-commander/issues/304) | X | **`adag.mqtt` serves its panel as a declarative page.** Move the bridge's data behind the plugin. Delegated to that plugin's repository. | The plugin passes conformance and shows figures, topic tree, live list and inspector | 3.4 |
+| [3.14](https://github.com/Helms-AI/agent-commander/issues/305) | F | **Remove the MQTT panel from the host.**  | No reference to `adag.mqtt` remains in `Sources/` | 3.13 |
+| [3.15](https://github.com/Helms-AI/agent-commander/issues/306) | V | **Verify the MQTT page.** Compare with the approved MQTT panel capture. | Differences recorded and accepted or fixed | 3.14 |
 
 ## Phase 4: Harnesses and GitHub install
 
@@ -87,13 +87,13 @@ The first full system plugin, and the first plugin installed from a release. 4.1
 
 | Item | Owner | Work | Done when | After |
 | --- | --- | --- | --- | --- |
-| [4.1](https://github.com/ryanhelms/agent-commander/issues/307) | B | **Harness contribution point.** Each harness supplies its launcher and its history reader. Break up the launch chain and the `HarnessInstance` prefix switches. Claude and Codex become contributions. Move one harness at a time, Claude first, keeping the old chain as fallback. | Claude, Codex, SSH and reattach runs pass their existing tests through the new point | 1.1, 1.4 |
-| [4.2](https://github.com/ryanhelms/agent-commander/issues/308) | B | **Harnesses system plugin, service half.** Routes, events and settings through the registry. A third-party plugin may contribute an ACP adapter. | A fixture plugin's harness appears under Available and starts a session | 4.1 |
-| [4.3](https://github.com/ryanhelms/agent-commander/issues/309) | F | **Harnesses system plugin, app half.** Mode, places and pages through the registry; harness identity and accent from contributions. | The Harnesses mode is unchanged; a contributed harness shows its own name and accent | 1.7, 4.2 |
-| [4.4](https://github.com/ryanhelms/agent-commander/issues/310) | B | **Install from a GitHub release.** `agentctl plugin install owner/repo[@tag]` through `gh`: platform asset choice, checksum, publisher signature, key pinned on first install, rollback. Decide how much of `internal/catalog` to share. | Install, update and rollback pass against a fixture release; a changed key stops the update | 0.3 |
-| [4.5](https://github.com/ryanhelms/agent-commander/issues/311) | B | **Capabilities and consent.** Record what was consented to. Ask again when an update adds a capability. | An update with a new capability stays staged until consent | 0.3 |
-| [4.6](https://github.com/ryanhelms/agent-commander/issues/312) | F | **Install consent sheet.** Capabilities, source repository and publisher key. | The sheet shows every declared capability before anything is enabled | 4.5 |
-| [4.7](https://github.com/ryanhelms/agent-commander/issues/313) | V | **Verify phase 4: Harnesses and a release install.**  | Captures match; the installed plugin runs | 4.3, 4.4, 4.6 |
+| [4.1](https://github.com/Helms-AI/agent-commander/issues/307) | B | **Harness contribution point.** Each harness supplies its launcher and its history reader. Break up the launch chain and the `HarnessInstance` prefix switches. Claude and Codex become contributions. Move one harness at a time, Claude first, keeping the old chain as fallback. | Claude, Codex, SSH and reattach runs pass their existing tests through the new point | 1.1, 1.4 |
+| [4.2](https://github.com/Helms-AI/agent-commander/issues/308) | B | **Harnesses system plugin, service half.** Routes, events and settings through the registry. A third-party plugin may contribute an ACP adapter. | A fixture plugin's harness appears under Available and starts a session | 4.1 |
+| [4.3](https://github.com/Helms-AI/agent-commander/issues/309) | F | **Harnesses system plugin, app half.** Mode, places and pages through the registry; harness identity and accent from contributions. | The Harnesses mode is unchanged; a contributed harness shows its own name and accent | 1.7, 4.2 |
+| [4.4](https://github.com/Helms-AI/agent-commander/issues/310) | B | **Install from a GitHub release.** `agentctl plugin install owner/repo[@tag]` through `gh`: platform asset choice, checksum, publisher signature, key pinned on first install, rollback. Decide how much of `internal/catalog` to share. | Install, update and rollback pass against a fixture release; a changed key stops the update | 0.3 |
+| [4.5](https://github.com/Helms-AI/agent-commander/issues/311) | B | **Capabilities and consent.** Record what was consented to. Ask again when an update adds a capability. | An update with a new capability stays staged until consent | 0.3 |
+| [4.6](https://github.com/Helms-AI/agent-commander/issues/312) | F | **Install consent sheet.** Capabilities, source repository and publisher key. | The sheet shows every declared capability before anything is enabled | 4.5 |
+| [4.7](https://github.com/Helms-AI/agent-commander/issues/313) | V | **Verify phase 4: Harnesses and a release install.**  | Captures match; the installed plugin runs | 4.3, 4.4, 4.6 |
 
 ## Phase 5: the remaining system plugins
 
@@ -101,24 +101,24 @@ The kernel names no feature. Each item moves one feature's navigation, pages, ro
 
 | Item | Owner | Work | Done when | After |
 | --- | --- | --- | --- | --- |
-| [5.1](https://github.com/ryanhelms/agent-commander/issues/314) | B | **Per-plugin state sections.** Outside the whole-state rollback, with migrations, and a projection section per plugin. | A plugin's state survives a failed core mutation | 1.1 |
-| [5.2](https://github.com/ryanhelms/agent-commander/issues/315) | F | **Agents and Projects, app half.**  | The kernel check (5.17) passes for this feature | 4.3 |
-| [5.3](https://github.com/ryanhelms/agent-commander/issues/316) | B | **Agents and Projects, service half.** Run and worker routes, AG-UI streams. | The kernel check (5.17) passes for this feature | 4.2, 5.1 |
-| [5.4](https://github.com/ryanhelms/agent-commander/issues/317) | F | **Needs you, app half.**  | The kernel check (5.17) passes for this feature | 4.3 |
-| [5.5](https://github.com/ryanhelms/agent-commander/issues/318) | B | **Needs you, service half.** Request and elicitation routes. | The kernel check (5.17) passes for this feature | 4.2, 5.1 |
-| [5.6](https://github.com/ryanhelms/agent-commander/issues/319) | F | **Network and the tray, app half.**  | The kernel check (5.17) passes for this feature | 4.3 |
-| [5.7](https://github.com/ryanhelms/agent-commander/issues/320) | B | **Network, service half.** Network coordinator routes and the network tools. | The kernel check (5.17) passes for this feature | 4.2, 5.1 |
-| [5.8](https://github.com/ryanhelms/agent-commander/issues/321) | F | **People.**  | The kernel check (5.17) passes for this feature | 4.3 |
-| [5.9](https://github.com/ryanhelms/agent-commander/issues/322) | F | **Teams, app half.**  | The kernel check (5.17) passes for this feature | 4.3 |
-| [5.10](https://github.com/ryanhelms/agent-commander/issues/323) | B | **Teams, service half.** Workspace hand-off routes. | The kernel check (5.17) passes for this feature | 4.2, 5.1 |
-| [5.11](https://github.com/ryanhelms/agent-commander/issues/324) | F | **Hosts, app half.**  | The kernel check (5.17) passes for this feature | 4.3 |
-| [5.12](https://github.com/ryanhelms/agent-commander/issues/325) | B | **Hosts, service half.**  | The kernel check (5.17) passes for this feature | 4.2 |
-| [5.13](https://github.com/ryanhelms/agent-commander/issues/326) | F | **Plugins, Settings and Appearance.** Preference sections become a point. | A system plugin adds a preference section without editing `SetupPages.swift` | 4.3 |
-| [5.14](https://github.com/ryanhelms/agent-commander/issues/327) | B | **Linear, companions and core tools as contributions.** The composition root reads the registry. | `main.go` names no integration | 4.2 |
-| [5.15](https://github.com/ryanhelms/agent-commander/issues/328) | B | **`agentctl` subcommands as contributions.**  | Usage text is built from the registry | 1.1 |
-| [5.16](https://github.com/ryanhelms/agent-commander/issues/329) | F | **One generated service client and one stream client.**  | The three copied stream clients are gone | 0.5 |
-| [5.17](https://github.com/ryanhelms/agent-commander/issues/330) | B | **Kernel check.** A test that fails when a kernel package or file imports or names a feature. It holds an allow-list that shrinks as features move. | The allow-list is empty when phase 5 ends | 1.1, 1.6 |
-| [5.18](https://github.com/ryanhelms/agent-commander/issues/331) | V | **Verify phase 5: every mode.**  | Captures match | 5.2 to 5.16 |
+| [5.1](https://github.com/Helms-AI/agent-commander/issues/314) | B | **Per-plugin state sections.** Outside the whole-state rollback, with migrations, and a projection section per plugin. | A plugin's state survives a failed core mutation | 1.1 |
+| [5.2](https://github.com/Helms-AI/agent-commander/issues/315) | F | **Agents and Projects, app half.**  | The kernel check (5.17) passes for this feature | 4.3 |
+| [5.3](https://github.com/Helms-AI/agent-commander/issues/316) | B | **Agents and Projects, service half.** Run and worker routes, AG-UI streams. | The kernel check (5.17) passes for this feature | 4.2, 5.1 |
+| [5.4](https://github.com/Helms-AI/agent-commander/issues/317) | F | **Needs you, app half.**  | The kernel check (5.17) passes for this feature | 4.3 |
+| [5.5](https://github.com/Helms-AI/agent-commander/issues/318) | B | **Needs you, service half.** Request and elicitation routes. | The kernel check (5.17) passes for this feature | 4.2, 5.1 |
+| [5.6](https://github.com/Helms-AI/agent-commander/issues/319) | F | **Network and the tray, app half.**  | The kernel check (5.17) passes for this feature | 4.3 |
+| [5.7](https://github.com/Helms-AI/agent-commander/issues/320) | B | **Network, service half.** Network coordinator routes and the network tools. | The kernel check (5.17) passes for this feature | 4.2, 5.1 |
+| [5.8](https://github.com/Helms-AI/agent-commander/issues/321) | F | **People.**  | The kernel check (5.17) passes for this feature | 4.3 |
+| [5.9](https://github.com/Helms-AI/agent-commander/issues/322) | F | **Teams, app half.**  | The kernel check (5.17) passes for this feature | 4.3 |
+| [5.10](https://github.com/Helms-AI/agent-commander/issues/323) | B | **Teams, service half.** Workspace hand-off routes. | The kernel check (5.17) passes for this feature | 4.2, 5.1 |
+| [5.11](https://github.com/Helms-AI/agent-commander/issues/324) | F | **Hosts, app half.**  | The kernel check (5.17) passes for this feature | 4.3 |
+| [5.12](https://github.com/Helms-AI/agent-commander/issues/325) | B | **Hosts, service half.**  | The kernel check (5.17) passes for this feature | 4.2 |
+| [5.13](https://github.com/Helms-AI/agent-commander/issues/326) | F | **Plugins, Settings and Appearance.** Preference sections become a point. | A system plugin adds a preference section without editing `SetupPages.swift` | 4.3 |
+| [5.14](https://github.com/Helms-AI/agent-commander/issues/327) | B | **Linear, companions and core tools as contributions.** The composition root reads the registry. | `main.go` names no integration | 4.2 |
+| [5.15](https://github.com/Helms-AI/agent-commander/issues/328) | B | **`agentctl` subcommands as contributions.**  | Usage text is built from the registry | 1.1 |
+| [5.16](https://github.com/Helms-AI/agent-commander/issues/329) | F | **One generated service client and one stream client.**  | The three copied stream clients are gone | 0.5 |
+| [5.17](https://github.com/Helms-AI/agent-commander/issues/330) | B | **Kernel check.** A test that fails when a kernel package or file imports or names a feature. It holds an allow-list that shrinks as features move. | The allow-list is empty when phase 5 ends | 1.1, 1.6 |
+| [5.18](https://github.com/Helms-AI/agent-commander/issues/331) | V | **Verify phase 5: every mode.**  | Captures match | 5.2 to 5.16 |
 
 ## Phase 6: the wider extension surface
 
@@ -126,21 +126,21 @@ Independent of phase 7.
 
 | Item | Owner | Work | Done when | After |
 | --- | --- | --- | --- | --- |
-| [6.1](https://github.com/ryanhelms/agent-commander/issues/332) | B | **Plugin index format, update checks and a notice bus.** A general notice bus replaces catalog-only notices. | An update to an installed fixture plugin raises a notice | 4.4 |
-| [6.2](https://github.com/ryanhelms/agent-commander/issues/333) | X | **Plugin index (public repository).** The list the Browse page reads. The repository does not exist yet. | The app reads the index and lists its entries | 6.1 |
-| [6.3](https://github.com/ryanhelms/agent-commander/issues/334) | F | **Browse and Updates pages.**  | A plugin installs from Browse through the consent sheet; an update can be approved or rolled back | 4.6, 6.1 |
-| [6.4](https://github.com/ryanhelms/agent-commander/issues/335) | B | **Write tools.** Each call approved through Needs you. | A write call waits for approval; a refusal reaches the agent as data | 5.5 |
-| [6.5](https://github.com/ryanhelms/agent-commander/issues/336) | F | **Needs you request kinds from contributions.** Including write-tool approval. | A plugin's request shows its own verbs and urgency | 5.4, 6.4 |
-| [6.6](https://github.com/ryanhelms/agent-commander/issues/337) | B | **Hooks: observe and veto.** A plugin holding the veto capability may block any hooked operation: run start, tool call, hand-off, commit. | A veto blocks each operation in tests, and each names the plugin and reason | 3.5 |
-| [6.7](https://github.com/ryanhelms/agent-commander/issues/338) | F | **Show a blocked operation.** In the transcript and in Needs you. | The person sees which plugin blocked what, and why | 6.6 |
-| [6.8](https://github.com/ryanhelms/agent-commander/issues/339) | F | **Web panel host.** Sandboxed web view, theme tokens as CSS variables, host bridge, no network unless declared. Check alignment with MCP Apps `ui://` resources. | A fixture panel draws themed and cannot reach an undeclared host | 3.3 |
-| [6.9](https://github.com/ryanhelms/agent-commander/issues/340) | F | **Pretty result renderers and tool kinds from contributions.** Pretty is the only transcript view after #371. | A plugin tool's result draws in its declared shape | 5.2 |
-| [6.10](https://github.com/ryanhelms/agent-commander/issues/341) | F | **Wall tiles and PiP rows.**  | A fixture plugin's tile and row appear and update | 5.2 |
-| [6.11](https://github.com/ryanhelms/agent-commander/issues/342) | F | **Composer attachments, slash commands and context actions.**  | A fixture attachment source resolves into a prompt | 5.2 |
-| [6.12](https://github.com/ryanhelms/agent-commander/issues/343) | B | **Third-party extension points and dependencies.** `requires` resolution and host-routed calls between plugins. | Plugin B contributes to plugin A's point; removing A disables B's entry and says so | 1.4, 3.5 |
-| [6.13](https://github.com/ryanhelms/agent-commander/issues/344) | F | **Remaining shell points.** Search providers, onboarding steps, toolbar readouts, open and URL handlers. | One fixture contribution per point works | 5.13 |
-| [6.14](https://github.com/ryanhelms/agent-commander/issues/345) | B | **Remaining backend points.** Agent packs, task and version-control integrations. | Linear is re-expressed as a task integration | 5.14 |
-| [6.15](https://github.com/ryanhelms/agent-commander/issues/346) | V | **Verify phase 6.**  | Captures match the approved mockups | 6.3 to 6.13 |
+| [6.1](https://github.com/Helms-AI/agent-commander/issues/332) | B | **Plugin index format, update checks and a notice bus.** A general notice bus replaces catalog-only notices. | An update to an installed fixture plugin raises a notice | 4.4 |
+| [6.2](https://github.com/Helms-AI/agent-commander/issues/333) | X | **Plugin index (public repository).** The list the Browse page reads. The repository does not exist yet. | The app reads the index and lists its entries | 6.1 |
+| [6.3](https://github.com/Helms-AI/agent-commander/issues/334) | F | **Browse and Updates pages.**  | A plugin installs from Browse through the consent sheet; an update can be approved or rolled back | 4.6, 6.1 |
+| [6.4](https://github.com/Helms-AI/agent-commander/issues/335) | B | **Write tools.** Each call approved through Needs you. | A write call waits for approval; a refusal reaches the agent as data | 5.5 |
+| [6.5](https://github.com/Helms-AI/agent-commander/issues/336) | F | **Needs you request kinds from contributions.** Including write-tool approval. | A plugin's request shows its own verbs and urgency | 5.4, 6.4 |
+| [6.6](https://github.com/Helms-AI/agent-commander/issues/337) | B | **Hooks: observe and veto.** A plugin holding the veto capability may block any hooked operation: run start, tool call, hand-off, commit. | A veto blocks each operation in tests, and each names the plugin and reason | 3.5 |
+| [6.7](https://github.com/Helms-AI/agent-commander/issues/338) | F | **Show a blocked operation.** In the transcript and in Needs you. | The person sees which plugin blocked what, and why | 6.6 |
+| [6.8](https://github.com/Helms-AI/agent-commander/issues/339) | F | **Web panel host.** Sandboxed web view, theme tokens as CSS variables, host bridge, no network unless declared. Check alignment with MCP Apps `ui://` resources. | A fixture panel draws themed and cannot reach an undeclared host | 3.3 |
+| [6.9](https://github.com/Helms-AI/agent-commander/issues/340) | F | **Pretty result renderers and tool kinds from contributions.** Pretty is the only transcript view after #371. | A plugin tool's result draws in its declared shape | 5.2 |
+| [6.10](https://github.com/Helms-AI/agent-commander/issues/341) | F | **Wall tiles and PiP rows.**  | A fixture plugin's tile and row appear and update | 5.2 |
+| [6.11](https://github.com/Helms-AI/agent-commander/issues/342) | F | **Composer attachments, slash commands and context actions.**  | A fixture attachment source resolves into a prompt | 5.2 |
+| [6.12](https://github.com/Helms-AI/agent-commander/issues/343) | B | **Third-party extension points and dependencies.** `requires` resolution and host-routed calls between plugins. | Plugin B contributes to plugin A's point; removing A disables B's entry and says so | 1.4, 3.5 |
+| [6.13](https://github.com/Helms-AI/agent-commander/issues/344) | F | **Remaining shell points.** Search providers, onboarding steps, toolbar readouts, open and URL handlers. | One fixture contribution per point works | 5.13 |
+| [6.14](https://github.com/Helms-AI/agent-commander/issues/345) | B | **Remaining backend points.** Agent packs, task and version-control integrations. | Linear is re-expressed as a task integration | 5.14 |
+| [6.15](https://github.com/Helms-AI/agent-commander/issues/346) | V | **Verify phase 6.**  | Captures match the approved mockups | 6.3 to 6.13 |
 
 ## Phase 7: hosts, teams and the relay
 
@@ -148,13 +148,13 @@ Independent of phase 6.
 
 | Item | Owner | Work | Done when | After |
 | --- | --- | --- | --- | --- |
-| [7.1](https://github.com/ryanhelms/agent-commander/issues/347) | B | **Headless hosts load backend plugins.** Plugins with no UI. The Mac deploys them through the host deploy path. | A tool plugin runs on a Linux host and its tool is callable from the Mac | 4.4, 5.12 |
-| [7.2](https://github.com/ryanhelms/agent-commander/issues/348) | B | **Relay named registries.** Selection, transport, delivery, discovery, identity and device actions. | Startup rejects a duplicate name and an incompatible version | — |
-| [7.3](https://github.com/ryanhelms/agent-commander/issues/349) | B | **Workspace plugin recommendations.** In the relay and the device agent. | A member's device learns a workspace's list | 5.10 |
-| [7.4](https://github.com/ryanhelms/agent-commander/issues/350) | F | **Recommendation prompt.** Leads to the same consent sheet. | Nothing installs without consent | 4.6, 7.3 |
-| [7.5](https://github.com/ryanhelms/agent-commander/issues/351) | B | **Declarative pages over the relay.** Behind a device auth class and the Watch and Control grants. | A remote plugin page is refused without a grant and served with one | 3.1, 1.2 |
-| [7.6](https://github.com/ryanhelms/agent-commander/issues/352) | F | **Remote plugin pages in the cockpit.** Web panels are not offered remotely. | The page draws and updates | 3.3, 7.5 |
-| [7.7](https://github.com/ryanhelms/agent-commander/issues/353) | V | **Verify phase 7 across two machines.**  | Captures recorded | 7.4, 7.6 |
+| [7.1](https://github.com/Helms-AI/agent-commander/issues/347) | B | **Headless hosts load backend plugins.** Plugins with no UI. The Mac deploys them through the host deploy path. | A tool plugin runs on a Linux host and its tool is callable from the Mac | 4.4, 5.12 |
+| [7.2](https://github.com/Helms-AI/agent-commander/issues/348) | B | **Relay named registries.** Selection, transport, delivery, discovery, identity and device actions. | Startup rejects a duplicate name and an incompatible version | — |
+| [7.3](https://github.com/Helms-AI/agent-commander/issues/349) | B | **Workspace plugin recommendations.** In the relay and the device agent. | A member's device learns a workspace's list | 5.10 |
+| [7.4](https://github.com/Helms-AI/agent-commander/issues/350) | F | **Recommendation prompt.** Leads to the same consent sheet. | Nothing installs without consent | 4.6, 7.3 |
+| [7.5](https://github.com/Helms-AI/agent-commander/issues/351) | B | **Declarative pages over the relay.** Behind a device auth class and the Watch and Control grants. | A remote plugin page is refused without a grant and served with one | 3.1, 1.2 |
+| [7.6](https://github.com/Helms-AI/agent-commander/issues/352) | F | **Remote plugin pages in the cockpit.** Web panels are not offered remotely. | The page draws and updates | 3.3, 7.5 |
+| [7.7](https://github.com/Helms-AI/agent-commander/issues/353) | V | **Verify phase 7 across two machines.**  | Captures recorded | 7.4, 7.6 |
 
 ## Later
 
@@ -162,14 +162,14 @@ Not scheduled. Each needs its own decision before it starts.
 
 | Item | Owner | Work | Done when | After |
 | --- | --- | --- | --- | --- |
-| [L.1](https://github.com/ryanhelms/agent-commander/issues/354) | B | **Sandbox enforcement of declared capabilities.** Network and file access, enforced per plugin. | A plugin cannot reach an undeclared host or path | 4.5 |
-| [L.2](https://github.com/ryanhelms/agent-commander/issues/355) | B | **Install by building a Go repository from source.** At a pinned commit, with the local Go toolchain. | A tagged Go plugin repository installs without a release | 4.4 |
-| [L.3](https://github.com/ryanhelms/agent-commander/issues/356) | B | **Third-party relay extensions.** Out of process, with their conformance suite. | A fixture extension passes the suite | 7.2 |
-| [L.4](https://github.com/ryanhelms/agent-commander/issues/357) | B | **Open relay resource, knowledge and claim kinds.** Replace the Postgres CHECK constraints with registered kinds, working with peers on mixed versions. | A new kind registers without a schema migration | 7.2 |
+| [L.1](https://github.com/Helms-AI/agent-commander/issues/354) | B | **Sandbox enforcement of declared capabilities.** Network and file access, enforced per plugin. | A plugin cannot reach an undeclared host or path | 4.5 |
+| [L.2](https://github.com/Helms-AI/agent-commander/issues/355) | B | **Install by building a Go repository from source.** At a pinned commit, with the local Go toolchain. | A tagged Go plugin repository installs without a release | 4.4 |
+| [L.3](https://github.com/Helms-AI/agent-commander/issues/356) | B | **Third-party relay extensions.** Out of process, with their conformance suite. | A fixture extension passes the suite | 7.2 |
+| [L.4](https://github.com/Helms-AI/agent-commander/issues/357) | B | **Open relay resource, knowledge and claim kinds.** Replace the Postgres CHECK constraints with registered kinds, working with peers on mixed versions. | A new kind registers without a schema migration | 7.2 |
 
 ## Decisions taken for the single-branch build
 
-The user asked on 2026-11-29 for the whole plan in one pull request ([#360](https://github.com/ryanhelms/agent-commander/pull/360)), with a coordinator session making the decisions it needs. That replaces "one issue, one worktree, one PR per item" above for this build. Each decision below was decided by the coordinator under the user's delegation, open to reversal. The second machine for 7.7 is the user's own permission.
+The user asked on 2026-11-29 for the whole plan in one pull request ([#360](https://github.com/Helms-AI/agent-commander/pull/360)), with a coordinator session making the decisions it needs. That replaces "one issue, one worktree, one PR per item" above for this build. Each decision below was decided by the coordinator under the user's delegation, open to reversal. The second machine for 7.7 is the user's own permission.
 
 | Item | Decision |
 | --- | --- |
@@ -208,7 +208,7 @@ The user asked on 2026-11-29 for the whole plan in one pull request ([#360](http
 
 Re-planned: [phase 5 and the remaining work, in two lanes](PLUGIN-PLATFORM-PHASE5.md). Its order and owners replace the steps below. The rest of this section records where the work stopped.
 
-Remaining kernel check entries: 407. Item 5.17 ([#330](https://github.com/ryanhelms/agent-commander/issues/330)) stays open. The MQTT entries are a named exception until 3.13 to 3.15 happen; the Harnesses entries are assigned to 5.2 and 5.3.
+Remaining kernel check entries: 407. Item 5.17 ([#330](https://github.com/Helms-AI/agent-commander/issues/330)) stays open. The MQTT entries are a named exception until 3.13 to 3.15 happen; the Harnesses entries are assigned to 5.2 and 5.3.
 
 The check now also counts a member that a feature file adds with a Swift `extension` (of a kernel, feature or framework type) when a kernel file uses it. Before, a client route could leave the list by moving into `extension ServiceClient` in a plugin's file while the window model still called it. The rule revealed 68 entries; they are added below as honest counts, and the list only shrinks from here. The entry an item places it under follows the kernel file that makes the call, as before: a plugin route that `CockpitModel.swift` calls is under 5.13, not 5.16.
 

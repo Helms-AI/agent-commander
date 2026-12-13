@@ -14,7 +14,7 @@ from urllib.request import urlopen
 ROOT = Path(__file__).resolve().parents[1]
 SDK_ROOT = ROOT / "dist" / "sdk"
 ASSET = "go-build-inputs.tar.gz"
-PUBLIC_REPOSITORY = "ryanhelms/agent-commander"
+PUBLIC_REPOSITORY = "Helms-AI/agent-commander"
 MODULE_DIRECTORIES = {
     "agent-acp.local/sdks/go": "agent-acp",
     "agent-acp.local/transport": "agent-acp-transport",
