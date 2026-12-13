@@ -280,7 +280,7 @@ const ghShim = `#!/bin/sh
 M=http://127.0.0.1:%d
 case "$1 $2" in
 "auth status") exit 0 ;;
-"api repos/ryanhelms/agent-commander/releases?per_page=30")
+"api repos/Helms-AI/agent-commander/releases?per_page=30")
 	[ "$3" = --jq ] && [ "$#" = 4 ] || exit 1
 	curl -fsS "$M/LATEST"; exit ;;
 "release list") curl -fsS $M/LATEST; exit ;;
@@ -373,13 +373,13 @@ func main() {
 	ok("scp", "-q", "-F", sshConfig, shim, "acx:/tmp/gh")
 	_, err = ssh("sudo install -m 0755 /tmp/gh /usr/local/bin/gh")
 	must(err)
-	out, err = ssh("gh release download -R ryanhelms/agent-commander -p install.sh -O - | sh")
+	out, err = ssh("gh release download -R Helms-AI/agent-commander -p install.sh -O - | sh")
 	expect(err == nil, "the one-line installer failed: %v (%s)", err, strings.TrimSpace(out))
 	expect(report(out)["version"] == tagGood1, "the one-liner installed %v", report(out)["version"])
 	tampered := filepath.Join(mirror, tagGood2, "agent-commander-headless-linux-"+arch+".tar.gz")
 	original := mustRead(tampered)
 	must(os.WriteFile(tampered, append(append([]byte{}, original...), 'x'), 0644))
-	_, err = ssh("gh release download " + tagGood2 + " -R ryanhelms/agent-commander -p install.sh -O - | sh -s -- " + tagGood2)
+	_, err = ssh("gh release download " + tagGood2 + " -R Helms-AI/agent-commander -p install.sh -O - | sh -s -- " + tagGood2)
 	expect(err != nil && strings.Contains(err.Error(), "checksum mismatch"), "a tampered archive was not refused: %v", err)
 	must(os.WriteFile(tampered, original, 0644))
 	fmt.Println("refused the tampered archive")

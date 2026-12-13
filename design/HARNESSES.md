@@ -1,6 +1,6 @@
 # Harnesses
 
-The Harnesses mode lists the AI harnesses this Mac can run, shows whether each one is installed and signed in, and signs one in with its own login command. Issue: ryanhelms/agent-commander#60.
+The Harnesses mode lists the AI harnesses this Mac can run, shows whether each one is installed and signed in, and signs one in with its own login command. Issue: Helms-AI/agent-commander#60.
 
 ## Increment 1 (this change)
 

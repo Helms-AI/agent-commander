@@ -22,7 +22,7 @@ import (
 )
 
 // DefaultRepo publishes the releases.
-const DefaultRepo = "ryanhelms/agent-commander"
+const DefaultRepo = "Helms-AI/agent-commander"
 
 const sums = "SHA256SUMS"
 

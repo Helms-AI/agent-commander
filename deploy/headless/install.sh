@@ -1,9 +1,9 @@
 #!/bin/sh
 # Install or upgrade the headless Agent Commander service on this Linux server.
 #
-#   gh release download -R ryanhelms/agent-commander -p install.sh -O - | sh
-#   gh release download v0.2.0 -R ryanhelms/agent-commander -p install.sh -O - | sh -s -- v0.2.0
-#   curl -fsSL https://github.com/OWNER/REPO/releases/latest/download/install.sh | sh
+#   gh release download -R Helms-AI/agent-commander -p install.sh -O - | sh
+#   gh release download v0.1.0-pilot.5 -R Helms-AI/agent-commander -p install.sh -O - | AGENT_COMMANDER_REPO=Helms-AI/agent-commander sh -s -- v0.1.0-pilot.5
+#   curl -fsSL https://github.com/Helms-AI/agent-commander/releases/latest/download/install.sh | sh
 #
 # Usage: install.sh [VERSION] [INSTALL_FLAGS...]
 #   VERSION        a release tag, or "latest" (the default): the newest
@@ -11,14 +11,14 @@
 #   INSTALL_FLAGS  passed to `agentctl host install`, such as --sudo-linger.
 #
 # It downloads with `gh` when gh is signed in, and otherwise anonymously over
-# HTTPS, which works once the repository is public. It verifies the archive
+# HTTPS for public repositories. It verifies the archive
 # against the release's SHA256SUMS, then hands over to `agentctl host install`.
 #
 # Settings: AGENT_COMMANDER_REPO (owner/name), AGENT_COMMANDER_VERSION, and
 # AGENT_COMMANDER_DOWNLOAD_BASE to download from a mirror instead of GitHub.
 set -eu
 
-repo=${AGENT_COMMANDER_REPO:-ryanhelms/agent-commander}
+repo=${AGENT_COMMANDER_REPO:-Helms-AI/agent-commander}
 version=${AGENT_COMMANDER_VERSION:-latest}
 if [ $# -gt 0 ] && [ "${1#-}" = "$1" ]; then
 	version=$1

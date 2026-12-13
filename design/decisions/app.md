@@ -12,7 +12,7 @@ The Swift generator reads the service route catalog and emits typed descriptors 
 
 The native shell and declarative page renderer share direct, theme-resolved components for status lamps, avatars, bands, fields, and output wells. The `Theme` prefix distinguishes this vocabulary from existing cockpit components that draw differently. Each component retains its dimensions, accessibility labels, and focus behavior. Network-specific row actions stay in the Network feature.
 
-The kernel also owns the existing JSON value, event framing and retry timing, declarative settings validation, and bounded display text. Feature owners continue to supply their own projection data, routes, decisions, and event subscriptions. A direct call to the shared type or function is sufficient for these responsibilities. [Phase 5 plan](https://github.com/ryanhelms/agent-commander/pull/372) · [Baseline captures and keyboard observations](../verification/phase5-baseline/README.md)
+The kernel also owns the existing JSON value, event framing and retry timing, declarative settings validation, and bounded display text. Feature owners continue to supply their own projection data, routes, decisions, and event subscriptions. A direct call to the shared type or function is sufficient for these responsibilities. [Phase 5 plan](https://github.com/Helms-AI/agent-commander/pull/372) · [Baseline captures and keyboard observations](../verification/phase5-baseline/README.md)
 
 Client identity is implemented through a narrow adapter selected from the compiled-in contribution registry. Harnesses owns product artwork, accent treatment, and accent registration. `AgentAvatar` draws the supplied style and uses the terminal symbol when there is no artwork. The same adapter supplies custom display names through the existing locked lookup on any actor, while mark styling and accent registration stay on the main actor. `AgentClient` owns the built-in labels and the `Agent` and raw ID fallbacks. `HarnessContributionTests` covers name normalization, removal, and identity publication. [Client identity contract](../../Sources/AgentCommander/Atoms.swift) · [Display names](../../Sources/AgentCommander/Components.swift) · [Harnesses adapter](../../Sources/AgentCommander/HarnessMark.swift) · [Harness contribution tests](../../Tests/AgentCommanderTests/HarnessContributionTests.swift)
 
@@ -22,7 +22,7 @@ The same adapter supplies the client outline for the worker, coordinator, and Pi
 
 ## Phase 5 main-window frame roles
 
-The mode rail, the navigation's rows, groups and counts, the canvas corner and a page's crumb read one role group of the theme, `Theme.Shell`. Three forms that differ between themes are `style` roles: `readoutForm`, `tabForm` and `crumbCase`. This is a direct approach: more roles on the existing `Theme` value, read where they are drawn. No view asks which theme is active, and there is no second appearance registry. It was chosen over a per-theme view (a Strategy per surface), which would let the three themes drift apart in layout and accessibility. Issue [#390](https://github.com/ryanhelms/agent-commander/issues/390), Quiet rollout step 2.
+The mode rail, the navigation's rows, groups and counts, the canvas corner and a page's crumb read one role group of the theme, `Theme.Shell`. Three forms that differ between themes are `style` roles: `readoutForm`, `tabForm` and `crumbCase`. This is a direct approach: more roles on the existing `Theme` value, read where they are drawn. No view asks which theme is active, and there is no second appearance registry. It was chosen over a per-theme view (a Strategy per surface), which would let the three themes drift apart in layout and accessibility. Issue [#390](https://github.com/Helms-AI/agent-commander/issues/390), Quiet rollout step 2.
 
 - **Earlier themes and plugin themes.** Console and Black glass hold in the new roles the values the frame already drew with. A third-party token file cannot name the roles yet, so `Theme.Shell.contract` derives them from the roles it has, and the forms default to cells and the crumb as given. The derivation equals what Console and Black glass hold, so one test covers both: an installed theme's frame and the two shipped themes' frames are what they were.
 - **Selection.** `ShellSelectable` takes where the row is (`Place`: page, navigation or rail). Navigation rows and mode cells read the `shell` roles. A row on a page reads the `page` roles (see "Phase 5 page region roles" below).
@@ -34,7 +34,7 @@ Source: `ThemeTokens.swift`, `ThemeContributions.swift`, `ThemeEnvironment.swift
 
 ## Phase 5 page region roles
 
-A page's regions read one more role group of the theme, `Theme.Page`, and one `style` form, `labelCase`: the outline round a table, the board or a list and its detail, the rule between a region's heading, body and foot, the foot's fill, a table's header ink, a page row's selection, a board card's corner and fills, and the type of a person's or a worker's name in a table cell (`page.nameType`, drawn by `ShellCellName`). A name cell that was a figure cell keeps fixed-width digits where the theme's name type is still `data`, so Console, Black glass and a theme without a `page` group draw it as before. It is the same direct approach as the frame roles above: more roles on the existing `Theme` value, read where they are drawn, with no per-theme view and no second registry. Issue [#390](https://github.com/ryanhelms/agent-commander/issues/390), Quiet rollout step 3.
+A page's regions read one more role group of the theme, `Theme.Page`, and one `style` form, `labelCase`: the outline round a table, the board or a list and its detail, the rule between a region's heading, body and foot, the foot's fill, a table's header ink, a page row's selection, a board card's corner and fills, and the type of a person's or a worker's name in a table cell (`page.nameType`, drawn by `ShellCellName`). A name cell that was a figure cell keeps fixed-width digits where the theme's name type is still `data`, so Console, Black glass and a theme without a `page` group draw it as before. It is the same direct approach as the frame roles above: more roles on the existing `Theme` value, read where they are drawn, with no per-theme view and no second registry. Issue [#390](https://github.com/Helms-AI/agent-commander/issues/390), Quiet rollout step 3.
 
 - **Two atoms carry it.** `themeRegion` is the raised panel where the theme outlines its regions and nothing where it does not. `ThemeRegionRule` is the rule a theme with open regions leaves out. A view states that it is a region; it does not test the theme. `themePanel` stays for a card that must keep its outline in every theme.
 - **The tray's bands on a page.** `ThemeBand` is the tray's molecule and the tray keeps its grid in every theme. A region puts `\.isInPageRegion` in the environment, and a band there takes the page's region rule. This was chosen over a second band component, which would fork the tray's forms that the inspectors host as they are.
@@ -47,7 +47,7 @@ Source: `ThemeTokens.swift`, `ThemeAtoms.swift`, `ThemeEnvironment.swift`, `Them
 
 ## Phase 5 tray typography
 
-The tray root keeps its existing theme and resolves `type` and `pageType` from Quiet when Quiet is selected. `MultiplayerPanel` uses the stored appearance choice. Components continue to resolve their local roles from the environment. Console and Black glass use the same base tray they already used. Issue [#390](https://github.com/ryanhelms/agent-commander/issues/390), Quiet rollout step 6.
+The tray root keeps its existing theme and resolves `type` and `pageType` from Quiet when Quiet is selected. `MultiplayerPanel` uses the stored appearance choice. Components continue to resolve their local roles from the environment. Console and Black glass use the same base tray they already used. Issue [#390](https://github.com/Helms-AI/agent-commander/issues/390), Quiet rollout step 6.
 
 Source: `MultiplayerTray.swift`. `MultiplayerTrayThemeTests` checks that the Quiet tray takes Quiet type and preserves the other tokens, including the status marks and grid. The signed tray stage exercised the Network tab with Quiet enabled.
 
@@ -89,9 +89,9 @@ Groups and Hosts use the existing window router and the exact relay-scoped revie
 
 Workspace links wait in a Teams place that appears only for the link. The current viewer’s relay-scoped list must contain the workspace before the window selects its own place. Board cards load in that workspace with the same viewer scope. Links carry workspace, band and card identity only. `TeamsWorkspaceLinkTests` covers the codec, cold navigation and the scoped board read.
 
-People uses the same Adapter and Command. `PeopleFriendLink` reads exactly one server and one handle through `CommanderLinkQuery`. The People plugin sends the request to the window router, and the page resolves it against the visible friends for the named server. The typed target keeps a friend separate from an incoming request and distinguishes the same handle on two servers. The window keeps review mode per target. A missing or hidden friend has only the link’s values and no actionable detail. The listed friend’s Share button uses the existing grant form. `PeopleFriendLinkTests` covers cold/warm dispatch, exact server scope and independent waits. Implemented, with native checks tracked in [PR #460](https://github.com/ryanhelms/agent-commander/pull/460).
+People uses the same Adapter and Command. `PeopleFriendLink` reads exactly one server and one handle through `CommanderLinkQuery`. The People plugin sends the request to the window router, and the page resolves it against the visible friends for the named server. The typed target keeps a friend separate from an incoming request and distinguishes the same handle on two servers. The window keeps review mode per target. A missing or hidden friend has only the link’s values and no actionable detail. The listed friend’s Share button uses the existing grant form. `PeopleFriendLinkTests` covers cold/warm dispatch, exact server scope and independent waits. Implemented, with native checks tracked in [PR #460](https://github.com/Helms-AI/agent-commander/pull/460).
 
-`NetworkApprovalLinkTests`, `TeamsKnowledgeLinkTests`, and the review focus tests cover these transitions. The signed fixture verified cold and warm opens, exact keyboard return, unavailable state and version Retry. Verification is tracked in [PR #460](https://github.com/ryanhelms/agent-commander/pull/460).
+`NetworkApprovalLinkTests`, `TeamsKnowledgeLinkTests`, and the review focus tests cover these transitions. The signed fixture verified cold and warm opens, exact keyboard return, unavailable state and version Retry. Verification is tracked in [PR #460](https://github.com/Helms-AI/agent-commander/pull/460).
 
 ## Phase 5 workspace overlays and keyboard focus
 
@@ -105,13 +105,13 @@ Needs You supplies the drawer, in-window stack, and floating companion. The work
 
 Preferences keeps its stacked sections in contribution order. Each section supplies a navigation title with its stable contribution ID. The page uses the same visible sections for the stack and the native Jump to section menu. Selecting an item scrolls to its section without changing a preference.
 
-Source: `ShellPreferences.swift` and `SetupPages.swift`. Regression evidence: `PreferenceSectionsTests`. Signed verification is tracked in [PR #460](https://github.com/ryanhelms/agent-commander/pull/460).
+Source: `ShellPreferences.swift` and `SetupPages.swift`. Regression evidence: `PreferenceSectionsTests`. Signed verification is tracked in [PR #460](https://github.com/Helms-AI/agent-commander/pull/460).
 
 ## Teams Admin section reads
 
 Policy, membership requests and the member/device roster start together and publish separately. The window holds independent policy and roster reads by relay and signed-in account, with a generation for each read. Only the matching, newest response can change that section. The existing membership poll reports its scoped load state to Admin, clears rows when the read fails and discards an older read once the relay confirms a decision. Its route and decision commands are unchanged. Retry reads only its named section. Policy and roster can show their last read values while their controls wait for a successful read. A policy refresh updates untouched fields of the current account’s draft and leaves local edits in place. Changing server or account dismisses the old policy draft and confirmation.
 
-Source: `TeamsPagesLive.swift`, `TeamsPagesModel.swift`, `TeamsPagesTools.swift`, `MultiplayerMembershipRequests.swift`. Regression evidence: `TeamsAdminReadTests` and `MembershipRequestAdminTests`. Signed verification is tracked in [PR #460](https://github.com/ryanhelms/agent-commander/pull/460).
+Source: `TeamsPagesLive.swift`, `TeamsPagesModel.swift`, `TeamsPagesTools.swift`, `MultiplayerMembershipRequests.swift`. Regression evidence: `TeamsAdminReadTests` and `MembershipRequestAdminTests`. Signed verification is tracked in [PR #460](https://github.com/Helms-AI/agent-commander/pull/460).
 
 ## Owner Network operation activity
 
@@ -159,13 +159,13 @@ Teams Hosts reviews a listed lent or offered host beside the compact tables or i
 
 Teams Directory shows the selected resource from those results beside the compact list or in Full. The window remembers each resource’s layout. Close, Back and Escape return focus to the exact row when the current results still list it. The search page stays mounted and keeps its draft and scroll. Earlier results remain available for review after a failed search.
 
-Source: `TeamsPagesModel.swift`, `TeamsPagesLive.swift`, `TeamsPagesTools.swift`, `TeamsPagesPreview.swift`. Regression evidence: `TeamsDirectorySearchTests` controls the reply order and covers cross-server and account changes, Retry and a stale row’s endorsement. Native checks are tracked in [PR #460](https://github.com/ryanhelms/agent-commander/pull/460).
+Source: `TeamsPagesModel.swift`, `TeamsPagesLive.swift`, `TeamsPagesTools.swift`, `TeamsPagesPreview.swift`. Regression evidence: `TeamsDirectorySearchTests` controls the reply order and covers cross-server and account changes, Retry and a stale row’s endorsement. Native checks are tracked in [PR #460](https://github.com/Helms-AI/agent-commander/pull/460).
 
 ## Project run details
 
 The Agents system plugin supplies the window session and exact navigation key through its project page contribution. Within that session, each project has a selected run and per-run presentation. The state lives for the window and is scoped to the selected service. A reconnect keeps it, while switching services drops the previous selection and presentation. The inspector reads the named run from the project’s current list; if it leaves the list, only its selected ID remains. The overview stays mounted underneath the detail so its scroll and exact Details focus can return. Both presentations use the Needs You review bar, width rule, fact lines and existing row return modifier. The row, Open coordinator and Open worker use the project’s existing wall actions, and Copy link uses the existing wall address. The global run chooser is a separate surface.
 
-Source: `WorkspacePages.swift`, `WorkspaceOrganisms.swift`, `AgentsProjectRunDetails.swift`, `AgentsStore.swift`, `AgentsSystemPlugin.swift`. Regression evidence: `ProjectRunDetailsTests`. Signed verification is tracked in [PR #460](https://github.com/ryanhelms/agent-commander/pull/460).
+Source: `WorkspacePages.swift`, `WorkspaceOrganisms.swift`, `AgentsProjectRunDetails.swift`, `AgentsStore.swift`, `AgentsSystemPlugin.swift`. Regression evidence: `ProjectRunDetailsTests`. Signed verification is tracked in [PR #460](https://github.com/Helms-AI/agent-commander/pull/460).
 
 ## New run draft retention
 

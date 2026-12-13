@@ -1,6 +1,6 @@
 # Pilot releases
 
-Source and pilot downloads are available from the public [Agent Commander repository](https://github.com/ryanhelms/agent-commander).
+Source and pilot downloads are available from the public [Agent Commander repository](https://github.com/Helms-AI/agent-commander).
 
 ## Maintain the changelog
 

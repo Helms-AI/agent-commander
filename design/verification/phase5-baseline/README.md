@@ -1,6 +1,6 @@
 # Phase 5 native cockpit baseline
 
-[#377](https://github.com/ryanhelms/agent-commander/issues/377) used the signed canonical macOS app built from `1330971f58c3fa4340b3835053c2696e2c0ac954`, after [Pretty became the terminal view](https://github.com/ryanhelms/agent-commander/pull/373). The ownership split and terminal fixture cleanup changed no cockpit sources or network device code through `29fa1f4`.
+[#377](https://github.com/Helms-AI/agent-commander/issues/377) used the signed canonical macOS app built from `1330971f58c3fa4340b3835053c2696e2c0ac954`, after [Pretty became the terminal view](https://github.com/Helms-AI/agent-commander/pull/373). The ownership split and terminal fixture cleanup changed no cockpit sources or network device code through `29fa1f4`.
 
 ## Mode rail and keyboard
 

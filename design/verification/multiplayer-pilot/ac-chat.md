@@ -1,6 +1,6 @@
 # Two-Mac AC Chat acceptance
 
-Track the live result in [#428](https://github.com/ryanhelms/agent-commander/issues/428) and the accompanying PR checklist. Use the existing relay and authorized mailboxes. Each participant controls the build and receive settings on their own Mac.
+Track the live result in [#428](https://github.com/Helms-AI/agent-commander/issues/428) and the accompanying PR checklist. Use the existing relay and authorized mailboxes. Each participant controls the build and receive settings on their own Mac.
 
 ## Observe renewal
 
