@@ -1,0 +1,954 @@
+{
+  "specVersion": "1.0.0",
+  "service": {
+    "name": "agent-commander",
+    "toolPrefix": "commander",
+    "version": "0.1.0",
+    "description": "Actor-scoped MCP and CLI bridge for Agent Commander runs, workers, scoped extensions, frontend tools, and peer network operations."
+  },
+  "operations": [
+    {
+      "id": "commander.delegate",
+      "cli": {
+        "path": [
+          "delegate"
+        ],
+        "summary": "Launch a managed worker"
+      },
+      "mcp": {
+        "name": "commander_delegate",
+        "title": "Delegate Worker",
+        "description": "Launch a managed worker under your assignment in this run."
+      },
+      "policy": {
+        "access": "write",
+        "audit": true,
+        "idempotent": true
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "client": {
+            "description": "choose an available client for this worker; omit to inherit the run's client",
+            "type": "string"
+          },
+          "host": {
+            "description": "configured SSH host alias; omit for this Mac",
+            "type": "string"
+          },
+          "idempotency_key": {
+            "description": "reuse this key when retrying the same delegation",
+            "type": "string"
+          },
+          "kind": {
+            "description": "research, review, or coding; coding uses an isolated Git worktree",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "task": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "task"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object"
+      }
+    },
+    {
+      "id": "commander.ask",
+      "cli": {
+        "path": [
+          "ask"
+        ],
+        "summary": "Ask a developer question"
+      },
+      "mcp": {
+        "name": "commander_ask",
+        "title": "Ask Developer",
+        "description": "Ask for a developer decision or action you need. Do not use this for progress updates or to wait for a peer. Use commander_wait for the answer."
+      },
+      "policy": {
+        "access": "write",
+        "audit": true,
+        "idempotent": true
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "idempotency_key": {
+            "description": "reuse this key when retrying the same question",
+            "type": "string"
+          },
+          "question": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "question"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object"
+      }
+    },
+    {
+      "id": "commander.wait",
+      "cli": {
+        "path": [
+          "wait"
+        ],
+        "summary": "Wait for a question answer"
+      },
+      "mcp": {
+        "name": "commander_wait",
+        "title": "Wait For Answer",
+        "description": "Wait for your question to be answered or cancelled. A pending result means it is still open."
+      },
+      "policy": {
+        "access": "read",
+        "audit": true,
+        "idempotent": true
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "request_id": {
+            "type": "string"
+          },
+          "timeout_seconds": {
+            "description": "maximum wait up to 45 seconds",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "request_id"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object"
+      }
+    },
+    {
+      "id": "commander.withdraw_question",
+      "cli": {
+        "path": [
+          "withdraw-question"
+        ],
+        "summary": "Withdraw a pending question"
+      },
+      "mcp": {
+        "name": "commander_withdraw_question",
+        "title": "Withdraw Question",
+        "description": "Withdraw your own pending ordinary question when developer input is no longer needed. Keeps the original question in history."
+      },
+      "policy": {
+        "access": "write",
+        "audit": true,
+        "idempotent": true
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "request_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_id"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object"
+      }
+    },
+    {
+      "id": "commander.reply",
+      "cli": {
+        "path": [
+          "reply"
+        ],
+        "summary": "Answer a worker question"
+      },
+      "mcp": {
+        "name": "commander_reply",
+        "title": "Reply To Worker",
+        "description": "Answer a specific question from a worker you control."
+      },
+      "policy": {
+        "access": "write",
+        "audit": true,
+        "idempotent": false
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "request_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_id",
+          "answer"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object"
+      }
+    },
+    {
+      "id": "commander.reconcile_reply",
+      "cli": {
+        "path": [
+          "reconcile"
+        ],
+        "summary": "Reconcile an ambiguous SSH reply"
+      },
+      "mcp": {
+        "name": "commander_reconcile_reply",
+        "title": "Reconcile Reply",
+        "description": "Check the original native history for an ambiguous SSH reply. Does not resend the answer."
+      },
+      "policy": {
+        "access": "read",
+        "audit": true,
+        "idempotent": true
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "request_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_id"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object"
+      }
+    },
+    {
+      "id": "commander.result",
+      "cli": {
+        "path": [
+          "result"
+        ],
+        "summary": "Report findings to coordinator"
+      },
+      "mcp": {
+        "name": "commander_result",
+        "title": "Report Result",
+        "description": "Report findings and test results to your coordinator."
+      },
+      "policy": {
+        "access": "write",
+        "audit": true,
+        "idempotent": false
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "result": {
+            "type": "string"
+          },
+          "revision": {
+            "description": "committed revision from the assigned coding worktree",
+            "type": "string"
+          },
+          "tests": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "command": {
+                  "type": "string"
+                },
+                "outcome": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "command",
+                "outcome"
+              ],
+              "type": "object"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object"
+      }
+    },
+    {
+      "id": "commander.commit",
+      "cli": {
+        "path": [
+          "commit"
+        ],
+        "summary": "Commit selected changed files"
+      },
+      "mcp": {
+        "name": "commander_commit",
+        "title": "Commit Worktree Changes",
+        "description": "Commit selected changed files in your assigned coding worktree."
+      },
+      "policy": {
+        "access": "write",
+        "audit": true,
+        "idempotent": false
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "files": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "files",
+          "message"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object"
+      }
+    },
+    {
+      "id": "commander.integrate",
+      "cli": {
+        "path": [
+          "integrate"
+        ],
+        "summary": "Integrate coding handoffs"
+      },
+      "mcp": {
+        "name": "commander_integrate",
+        "title": "Integrate Worker Handoffs",
+        "description": "Prepare selected coding handoffs, run the configured combined tests, and advance the coordinator branch when safe."
+      },
+      "policy": {
+        "access": "write",
+        "audit": true,
+        "idempotent": true
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "idempotency_key": {
+            "type": "string"
+          },
+          "worker_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          }
+        },
+        "required": [
+          "worker_ids",
+          "idempotency_key"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object"
+      }
+    },
+    {
+      "id": "commander.send",
+      "cli": {
+        "path": [
+          "send"
+        ],
+        "summary": "Queue a follow-up for a worker"
+      },
+      "mcp": {
+        "name": "commander_send",
+        "title": "Send Worker Follow-Up",
+        "description": "Queue a follow-up for a managed worker you control. It runs when the worker is ready for a new turn."
+      },
+      "policy": {
+        "access": "write",
+        "audit": true,
+        "idempotent": true
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "idempotency_key": {
+            "description": "reuse this key when retrying the same follow-up",
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "worker_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "worker_id",
+          "text"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object"
+      }
+    },
+    {
+      "id": "commander.interrupt",
+      "cli": {
+        "path": [
+          "interrupt"
+        ],
+        "summary": "Interrupt a worker turn"
+      },
+      "mcp": {
+        "name": "commander_interrupt",
+        "title": "Interrupt Worker",
+        "description": "Interrupt a worker's current turn and keep its conversation available for follow-up."
+      },
+      "policy": {
+        "access": "write",
+        "audit": true,
+        "idempotent": true
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "worker_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "worker_id"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object"
+      }
+    },
+    {
+      "id": "commander.stop_worker",
+      "cli": {
+        "path": [
+          "stop-worker"
+        ],
+        "summary": "Stop a managed worker"
+      },
+      "mcp": {
+        "name": "commander_stop_worker",
+        "title": "Stop Worker",
+        "description": "Stop one managed worker you control without stopping the run."
+      },
+      "policy": {
+        "access": "destructive",
+        "audit": true,
+        "idempotent": true
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "worker_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "worker_id"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object"
+      }
+    },
+    {
+      "id": "commander.status",
+      "cli": {
+        "path": [
+          "status"
+        ],
+        "summary": "Read run and worker status"
+      },
+      "mcp": {
+        "name": "commander_status",
+        "title": "Read Run Status",
+        "description": "Read worker assignments, findings and questions. Set wait_seconds to wait for a change. When waiting for your delegated workers, also set wait_for_workers to skip the wait if their current turns have already ended."
+      },
+      "policy": {
+        "access": "read",
+        "audit": true,
+        "idempotent": true
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "wait_for_workers": {
+            "description": "when waiting for your delegated workers, return immediately if all their current turns have ended",
+            "type": "boolean"
+          },
+          "wait_seconds": {
+            "description": "wait up to 30 seconds for a meaningful run change; zero returns immediately",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object"
+      }
+    },
+    {
+      "id": "commander.list_tools",
+      "cli": {
+        "path": [
+          "list-tools"
+        ],
+        "summary": "List granted extension tools"
+      },
+      "mcp": {
+        "name": "commander_list_tools",
+        "title": "List Scoped Tools",
+        "description": "List versioned extension tools granted to this coordinator's project."
+      },
+      "policy": {
+        "access": "read",
+        "audit": true,
+        "idempotent": true
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object"
+      }
+    },
+    {
+      "id": "commander.call_tool",
+      "cli": {
+        "path": [
+          "call-tool"
+        ],
+        "summary": "Call a granted extension tool"
+      },
+      "mcp": {
+        "name": "commander_call_tool",
+        "title": "Call Scoped Tool",
+        "description": "Call a granted extension by its listed ID and version, with arguments matching its listed input schema. A tool listed with action write waits until the developer approves this exact call. A call that did not run returns {\"refused\": {\"by\", \"reason\"}}: do not repeat it unless the reason invites a retry."
+      },
+      "policy": {
+        "access": "write",
+        "audit": true,
+        "idempotent": false
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "arguments": {
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "version": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "arguments"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object"
+      }
+    },
+    {
+      "id": "commander.network.inbox",
+      "cli": {
+        "path": [
+          "network-inbox"
+        ],
+        "summary": "Read coordinator network inbox"
+      },
+      "mcp": {
+        "name": "commander_network_inbox",
+        "title": "Read Network Inbox",
+        "description": "Read or wait for private messages addressed to this active coordinator. Reuse the last message ID to receive subsequent messages. A peer can reply with agent.message when the owner has shared this coordinator and granted that action."
+      },
+      "policy": {
+        "access": "read",
+        "audit": true,
+        "idempotent": true
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "afterMessageId": {
+            "description": "last inbox message ID processed; omit to read the retained window",
+            "type": "string"
+          },
+          "waitSeconds": {
+            "description": "wait up to 10 seconds for a message; omit for an immediate snapshot",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object"
+      }
+    },
+    {
+      "id": "commander.network.discover",
+      "cli": {
+        "path": [
+          "network-discover"
+        ],
+        "summary": "Discover granted peer resources"
+      },
+      "mcp": {
+        "name": "commander_network_discover",
+        "title": "Discover Network Resources",
+        "description": "List granted peer resources and actions, with descriptions and JSON Schema payloads in actionContracts. Select the action from the chosen resource's actions list."
+      },
+      "policy": {
+        "access": "read",
+        "audit": true,
+        "idempotent": true
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object"
+      }
+    },
+    {
+      "id": "commander.network.submit",
+      "cli": {
+        "path": [
+          "network-submit"
+        ],
+        "summary": "Submit a peer network operation"
+      },
+      "mcp": {
+        "name": "commander_network_submit",
+        "title": "Submit Network Operation",
+        "description": "Send one authorized operation to one or more shared resources. Reuse the same ID to reconcile an uncertain reply."
+      },
+      "policy": {
+        "access": "write",
+        "audit": true,
+        "idempotent": true
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "stable operation ID used for retries of the same intent and for receipt lookup",
+            "type": "string"
+          },
+          "targets": {
+            "description": "one entry per intended resource and action",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "description": "exact action permitted on the resource",
+                  "type": "string"
+                },
+                "payload": {
+                  "additionalProperties": true,
+                  "description": "arguments matching actionContracts[action].payloadSchema returned by discovery",
+                  "type": "object"
+                },
+                "resource": {
+                  "description": "resource ID returned by discovery",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "resource",
+                "action",
+                "payload"
+              ],
+              "type": "object"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "targets"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object"
+      }
+    },
+    {
+      "id": "commander.network.receipt",
+      "cli": {
+        "path": [
+          "network-receipt"
+        ],
+        "summary": "Read network operation receipt"
+      },
+      "mcp": {
+        "name": "commander_network_receipt",
+        "title": "Read Network Receipt",
+        "description": "Read per-recipient outcomes and results for an operation previously submitted by this coordinator."
+      },
+      "policy": {
+        "access": "read",
+        "audit": true,
+        "idempotent": true
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "original operation ID",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object"
+      }
+    },
+    {
+      "id": "commander.network.online",
+      "cli": {
+        "path": [
+          "network-online"
+        ],
+        "summary": "List online contacts and resources"
+      },
+      "mcp": {
+        "name": "commander_network_online",
+        "title": "List Online Contacts",
+        "description": "List contacts with their presence and shared resources. Agents cannot accept friends or create or change grants."
+      },
+      "policy": {
+        "access": "read",
+        "audit": true,
+        "idempotent": true
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object"
+      }
+    },
+    {
+      "id": "commander.network.thread",
+      "cli": {
+        "path": [
+          "network-thread"
+        ],
+        "summary": "Read or comment on a network thread"
+      },
+      "mcp": {
+        "name": "commander_network_thread",
+        "title": "Network Request Thread",
+        "description": "Read a request's thread. Include text to add a comment. Agents cannot accept friends or create or change grants."
+      },
+      "policy": {
+        "access": "write",
+        "audit": true,
+        "idempotent": false
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "request": {
+            "description": "request ID for the thread",
+            "type": "string"
+          },
+          "text": {
+            "description": "comment to add to the thread",
+            "type": "string"
+          }
+        },
+        "required": [
+          "request"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object"
+      }
+    },
+    {
+      "id": "commander.network.board",
+      "cli": {
+        "path": [
+          "network-board-list"
+        ],
+        "summary": "List or update shared task boards"
+      },
+      "mcp": {
+        "name": "commander_network_board",
+        "title": "Network Task Board",
+        "description": "List shared workspaces, their claims and task-board cards, and claim, release, complete or comment on cards in workspaces your owner belongs to. Agents cannot accept friends or create or change grants."
+      },
+      "policy": {
+        "access": "write",
+        "audit": true,
+        "idempotent": false
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "card": {
+            "description": "card ID for claim, release, complete or comment",
+            "type": "string"
+          },
+          "op": {
+            "description": "list (default), claim, release, complete or comment",
+            "type": "string"
+          },
+          "result": {
+            "description": "result summary when completing a card",
+            "type": "string"
+          },
+          "text": {
+            "description": "comment text",
+            "type": "string"
+          },
+          "workspace": {
+            "description": "workspace ID; omit with op list to list workspaces and claims",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object"
+      }
+    },
+    {
+      "id": "commander.frontend.tools",
+      "cli": {
+        "path": [
+          "frontend-tools"
+        ],
+        "summary": "List app-offered frontend tools"
+      },
+      "mcp": {
+        "name": "commander_frontend_tools",
+        "title": "List Frontend Tools",
+        "description": "List tools offered by the app for the current Commander follow-up, including argument schemas. Use this when the developer requests an app tool."
+      },
+      "policy": {
+        "access": "read",
+        "audit": true,
+        "idempotent": true
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object"
+      }
+    },
+    {
+      "id": "commander.frontend.call",
+      "cli": {
+        "path": [
+          "call-frontend"
+        ],
+        "summary": "Invoke an app-offered frontend tool"
+      },
+      "mcp": {
+        "name": "commander_call_frontend",
+        "title": "Call Frontend Tool",
+        "description": "Invoke a tool offered for this follow-up and wait for the app's result. Use the exact name and validated arguments from commander_frontend_tools."
+      },
+      "policy": {
+        "access": "write",
+        "audit": true,
+        "idempotent": false
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "arguments": {
+            "additionalProperties": true,
+            "description": "arguments that match the selected tool's parameter schema",
+            "type": "object"
+          },
+          "name": {
+            "description": "exact name returned by commander_frontend_tools",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "arguments"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object"
+      }
+    }
+  ]
+}

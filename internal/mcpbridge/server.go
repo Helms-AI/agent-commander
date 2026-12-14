@@ -78,7 +78,8 @@ func textResult(data json.RawMessage, err error) (*mcp.CallToolResult, any, erro
 func Run(ctx context.Context, c *localapi.Client) error {
 	env := make(map[string]string)
 	for _, key := range []string{"AGENT_COMMANDER_WORKER_ID", "AGENT_COMMANDER_RUN_ID", "AGENT_COMMANDER_TOKEN",
-		"AGENT_COMMANDER_ROLE", "AGENT_COMMANDER_PERSISTENT_SSH_WAIT", "COMMANDER_NETWORK_SOCKET"} {
+		"AGENT_COMMANDER_ROLE", "AGENT_COMMANDER_PERSISTENT_SSH_WAIT", "COMMANDER_NETWORK_SOCKET",
+		ReadOnlyEnvVar} {
 		env[key] = os.Getenv(key)
 	}
 	server, err := buildServer(ctx, c, env, nil)
@@ -89,6 +90,12 @@ func Run(ctx context.Context, c *localapi.Client) error {
 }
 
 func buildServer(ctx context.Context, c *localapi.Client, env map[string]string, options *mcp.ServerOptions) (*mcp.Server, error) {
+	return buildServerWithConfig(ctx, c, env, options, ServerConfig{
+		ReadOnly: isReadOnlyEnv(env[ReadOnlyEnvVar]),
+	})
+}
+
+func buildServerWithConfig(ctx context.Context, c *localapi.Client, env map[string]string, options *mcp.ServerOptions, cfg ServerConfig) (*mcp.Server, error) {
 	actor, err := localapi.Segment(env["AGENT_COMMANDER_WORKER_ID"])
 	if err != nil {
 		return nil, errors.New("start MCP from a Commander-managed session with a worker identity")
@@ -100,6 +107,7 @@ func buildServer(ctx context.Context, c *localapi.Client, env map[string]string,
 	runPath := "/v1/runs/" + run
 	workerPath := "/v1/workers/" + actor
 	s := mcp.NewServer(&mcp.Implementation{Name: "agent-commander", Version: "0.1.0"}, options)
+	s.AddReceivingMiddleware(newGovernanceMiddleware(actor, env["AGENT_COMMANDER_ROLE"], cfg))
 	registerCoreTools(s, c, runPath, workerPath, actor, env["AGENT_COMMANDER_PERSISTENT_SSH_WAIT"] == "1")
 	if env["AGENT_COMMANDER_ROLE"] == "coordinator" {
 		registerScopedTools(s, c, runPath+"/workers/"+actor+"/tools")
@@ -108,6 +116,9 @@ func buildServer(ctx context.Context, c *localapi.Client, env map[string]string,
 		}
 	}
 	registerFrontendTools(ctx, s, c, workerPath)
+	if cfg.ReadOnly {
+		s.RemoveTools(mutatingToolNames()...)
+	}
 	return s, nil
 }
 
