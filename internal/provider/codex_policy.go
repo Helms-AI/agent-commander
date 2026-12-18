@@ -51,6 +51,11 @@ func (p codexPolicy) apply(r *codexRPC, threadID string) error {
 		if err := requireCodexThread(r, threadID); err != nil {
 			return err
 		}
+		// App Server can append standalone tool output to an already active
+		// turn. Only the bound adapter's ordinary turn input is supported here.
+		if output := r.Params["toolOutput"]; len(output) != 0 && string(output) != "null" {
+			return errors.New("standalone tool output is outside the managed Codex session policy")
+		}
 		r.Params = codexFields(r.Params, "threadId", "input", "clientUserMessageId", "effort")
 		r.Params["approvalPolicy"] = rpcValue("never")
 		r.Params["approvalsReviewer"] = rpcValue("user")

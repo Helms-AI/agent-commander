@@ -81,6 +81,34 @@ func TestManagedCodexPolicyReplacesAdapterToolAndTurnOverrides(t *testing.T) {
 	}
 }
 
+func TestManagedCodexPolicyRejectsStandaloneToolOutput(t *testing.T) {
+	for _, fixture := range []struct {
+		name   string
+		policy codexPolicy
+	}{
+		{name: "read-only"},
+		{name: "coding", policy: codexPolicy{Coding: &codexCodingBinding{}}},
+	} {
+		t.Run(fixture.name, func(t *testing.T) {
+			turn := codexRPC{Method: "turn/start", Params: map[string]json.RawMessage{
+				"threadId": rpcValue("assigned"),
+				"input":    rpcValue([]any{}),
+				"toolOutput": rpcValue(map[string]string{
+					"name": "ac_chat_incoming", "output": "fixture peer message",
+				}),
+			}}
+			if err := fixture.policy.apply(&turn, "assigned"); err == nil {
+				t.Fatal("standalone output passed the managed bridge")
+			}
+			turn.Params["toolOutput"] = rpcValue(nil)
+			turn.Params["input"] = rpcValue([]map[string]string{{"type": "text", "text": "Fixture owner turn."}})
+			if err := fixture.policy.apply(&turn, "assigned"); err != nil {
+				t.Fatalf("ordinary input with no tool output was refused: %v", err)
+			}
+		})
+	}
+}
+
 func TestManagedCodexCodingPolicyPinsStartResumeAndTurn(t *testing.T) {
 	checkout, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {
