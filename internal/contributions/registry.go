@@ -44,11 +44,20 @@ type Owner struct {
 
 // Registry holds contributions by owner. It is safe for concurrent use.
 type Registry struct {
-	mu       sync.Mutex
-	revision int
-	owners   map[string]*set
-	points   map[string]declared
-	watchers map[chan struct{}]struct{}
+	mu                    sync.Mutex
+	revision              int
+	owners                map[string]*set
+	points                map[string]declared
+	watchers              map[chan struct{}]struct{}
+	admission             AdmissionPolicy
+	admissionOwner        Owner
+	admissionPoints       map[string]bool
+	admissionStrict       string
+	admissionGeneration   uint64
+	admissionBlocks       map[AdmissionRef]string
+	admissionFailed       bool
+	admissionOwners       map[string]bool
+	admissionStrictOwners map[string]bool
 }
 
 // set is one owner's registration.
@@ -62,8 +71,9 @@ type set struct {
 	requires map[string]string
 	// accepted holds the entries that match their point's schema; problems
 	// lists the others.
-	accepted map[string][]json.RawMessage
-	problems []Problem
+	accepted  map[string][]acceptedEntry
+	problems  []Problem
+	admission map[string][]admissionInfo
 }
 
 // New returns an empty registry at revision 0.
@@ -89,7 +99,10 @@ func (r *Registry) Put(owner Owner, byPoint map[string][]json.RawMessage) (int, 
 // plugin is named here and registered at a version in range; Problems
 // reports the entry otherwise. A range the host cannot read refuses the call.
 func (r *Registry) PutRequiring(owner Owner, byPoint map[string][]json.RawMessage, requires map[string]string) (int, error) {
-	next, err := normalize(owner, byPoint)
+	r.mu.Lock()
+	policy, generation, points, strict := r.admission, r.admissionGeneration, r.admissionPoints, r.admissionStrict
+	r.mu.Unlock()
+	next, admissions, err := normalizeAdmission(owner, byPoint, policy, points, strict)
 	if err != nil {
 		return r.Revision(), err
 	}
@@ -104,6 +117,9 @@ func (r *Registry) PutRequiring(owner Owner, byPoint map[string][]json.RawMessag
 	requires = maps.Clone(requires)
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if generation != r.admissionGeneration {
+		return r.revision, fmt.Errorf("admission policy changed; retry registration")
+	}
 	current := r.owners[owner.ID]
 	switch {
 	case current == nil && len(next) == 0:
@@ -112,13 +128,15 @@ func (r *Registry) PutRequiring(owner Owner, byPoint map[string][]json.RawMessag
 		current = &set{owner: owner}
 	case current.owner.System && !owner.System:
 		return r.revision, fmt.Errorf("%s is a system plugin", owner.ID)
-	case current.owner == owner && equal(current.byPoint, next) && maps.Equal(current.requires, requires):
+	case current.owner == owner && equal(current.byPoint, next) && equalAdmission(current.admission, admissions) && maps.Equal(current.requires, requires):
 		return r.revision, nil
 	}
 	versionChanged := current.owner.Version != owner.Version
 	current.owner, current.byPoint, current.requires = owner, next, requires
+	current.admission = admissions
 	r.check(current)
 	r.store(current)
+	r.trackAdmission(current)
 	if versionChanged && len(current.declares) > 0 {
 		// A new version of a point's owner can move contributors into or out
 		// of their requires ranges.
@@ -126,6 +144,7 @@ func (r *Registry) PutRequiring(owner Owner, byPoint map[string][]json.RawMessag
 			r.check(other)
 		}
 	}
+	r.recomputeAdmission()
 	r.changed()
 	return r.revision, nil
 }
@@ -142,6 +161,8 @@ func (r *Registry) Remove(ownerID string) (int, bool) {
 		return r.revision, false
 	}
 	delete(r.owners, ownerID)
+	delete(r.admissionOwners, ownerID)
+	delete(r.admissionStrictOwners, ownerID)
 	if len(s.declares) > 0 {
 		for _, id := range s.declares {
 			delete(r.points, id)
@@ -150,6 +171,7 @@ func (r *Registry) Remove(ownerID string) (int, bool) {
 			r.check(other)
 		}
 	}
+	r.recomputeAdmission()
 	r.changed()
 	return r.revision, true
 }
@@ -190,9 +212,12 @@ func (r *Registry) Snapshot() pluginapi.ContributionSnapshot {
 		s := r.owners[id]
 		for point, values := range s.accepted {
 			for _, value := range values {
+				if r.admissionBlocked(AdmissionRef{Owner: id, Point: point, Index: value.Index}) {
+					continue
+				}
 				out.Contributions = append(out.Contributions, pluginapi.Contribution{
 					Point: point, Owner: s.owner.ID, OwnerVersion: s.owner.Version, System: s.owner.System,
-					Value: bytes.Clone(value),
+					Value: bytes.Clone(value.Value),
 				})
 			}
 		}
@@ -262,6 +287,58 @@ func normalize(owner Owner, byPoint map[string][]json.RawMessage) (map[string][]
 		}
 	}
 	return out, nil
+}
+
+func normalizeAdmission(owner Owner, byPoint map[string][]json.RawMessage, policy AdmissionPolicy, points map[string]bool, strict string) (map[string][]json.RawMessage, map[string][]admissionInfo, error) {
+	if policy == nil {
+		next, err := normalize(owner, byPoint)
+		return next, nil, err
+	}
+	if err := checkOwner(owner); err != nil {
+		return nil, nil, err
+	}
+	next := map[string][]json.RawMessage{}
+	infos := map[string][]admissionInfo{}
+	for point, values := range byPoint {
+		if !pointPattern.MatchString(point) || len(point) > 64 {
+			return nil, nil, fmt.Errorf("%s: extension point %q is malformed", owner.ID, point)
+		}
+		if point == strict && len(values) > maxAdmissionEntriesPerOwner {
+			next[point] = []json.RawMessage{nil}
+			infos[point] = []admissionInfo{{Reason: "admission entry limit exceeded", Fault: true}}
+			continue
+		}
+		for i, value := range values {
+			var info admissionInfo
+			if points[point] && (point == strict || i <= maxAdmissionGroupEntries) {
+				info = inspectAdmission(policy, owner, point, value)
+			}
+			if point == strict && info.Marker == "" && info.Reason == "" {
+				info = admissionInfo{Reason: "admission validator returned no marker", Fault: true}
+			}
+			if point == strict && (info.Reason != "" || info.Fault) {
+				next[point] = append(next[point], nil)
+				infos[point] = append(infos[point], info)
+				continue
+			}
+			var compact bytes.Buffer
+			if err := json.Compact(&compact, value); err != nil {
+				return nil, nil, fmt.Errorf("%s: %s entry %d is not JSON: %w", owner.ID, point, i, err)
+			}
+			if compact.Len() == 0 || compact.Bytes()[0] != '{' {
+				return nil, nil, fmt.Errorf("%s: %s entry %d is not a JSON object", owner.ID, point, i)
+			}
+			next[point] = append(next[point], compact.Bytes())
+			if points[point] && (point == strict || i <= maxAdmissionGroupEntries) {
+				infos[point] = append(infos[point], info)
+			}
+		}
+	}
+	return next, infos, nil
+}
+
+func equalAdmission(a, b map[string][]admissionInfo) bool {
+	return maps.EqualFunc(a, b, func(x, y []admissionInfo) bool { return slices.Equal(x, y) })
 }
 
 func checkOwner(owner Owner) error {

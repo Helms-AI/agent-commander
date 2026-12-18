@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
-	"log"
 	"net/http"
 	"os"
 	"strconv"
@@ -51,16 +50,14 @@ type pluginRoutes struct {
 // bindPluginRoutes binds the current plugins and every later load. bus is the
 // service's event bus, which plugin subscriptions read.
 func bindPluginRoutes(stateDir string, binding *toolBinding, sync func(), bus *events.Bus,
+	registry *contributions.Registry,
 	contributionProblems func(pluginapi.ContributionSnapshot) map[string][]string,
 ) *pluginRoutes {
 	p := &pluginRoutes{
 		stateDir: stateDir, binding: binding, sync: sync,
-		contributions: contributions.New(), contributed: map[string]bool{},
+		contributions: registry, contributed: map[string]bool{},
 		events: newPluginEvents(bus, binding.host), bus: bus,
 		contributionProblems: contributionProblems,
-	}
-	if err := registerSystemPluginPoints(p.contributions); err != nil {
-		log.Printf("a system plugin's extension points did not register: %v", err)
 	}
 	if binding.host != nil {
 		binding.host.SetExtensions(p.contributions.Snapshot)

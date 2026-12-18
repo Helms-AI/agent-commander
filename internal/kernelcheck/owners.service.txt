@@ -68,6 +68,7 @@ internal/plugins/releasefixture/*.go        exempt      # test fixture
 internal/plugins/system_extensions.go       root        # compiled-in manifest validation and consent policies
 internal/plugins/harnesses.go               harnesses   # the harnesses.entries point
 internal/plugins/operations.go              operations  # the operations.entries reader
+internal/plugins/operation_admission.go      operations  # operation contribution admission policy
 internal/operationinventory/*.go            operations  # standalone operation inventory comparison
 cmd/operation-inventory-verify/*.go          operations  # conditional inventory verifier prototype
 internal/plugins/integrations.go            agents      # the integrations.tasks and integrations.vcs points (item 6.14)

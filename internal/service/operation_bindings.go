@@ -59,6 +59,12 @@ func (o *operationRoutes) verified(snapshot pluginapi.ContributionSnapshot) ([]O
 		entry := contribution.Entry
 		k := key{entry.ID, entry.Version}
 		seen[k] = true
+		// Until bindings and inventory retain the point identity, a v2
+		// descriptor cannot safely be joined to a v1 route registration.
+		if contribution.Point != plugins.OperationPoint {
+			problems[contribution.Owner] = append(problems[contribution.Owner], fmt.Sprintf("operation %s version %d: v2 binding is not supported", entry.ID, entry.Version))
+			continue
+		}
 		if !contribution.System {
 			problems[contribution.Owner] = append(problems[contribution.Owner], fmt.Sprintf("operation %s version %d: third-party binding is not supported", entry.ID, entry.Version))
 			continue

@@ -1,0 +1,33 @@
+{
+  "id": "acme.example.list",
+  "version": 1,
+  "description": "List entries.",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "host": {
+        "type": "string",
+        "default": "localhost"
+      }
+    }
+  },
+  "result_schema": {
+    "type": "array",
+    "items": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "error_schema": {
+    "type": "object"
+  },
+  "authority": {
+    "action": "agent.delegate"
+  },
+  "retry": "idempotency_key",
+  "progress": "operation"
+}

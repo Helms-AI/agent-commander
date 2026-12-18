@@ -3,12 +3,13 @@ package service
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
+	"log"
 	"net/http"
 	"path/filepath"
 
 	"agentcommander/internal/buildinfo"
 	"agentcommander/internal/contributions"
-	"agentcommander/internal/events"
 	"agentcommander/internal/linear"
 	"agentcommander/internal/notices"
 	"agentcommander/internal/pluginstate"
@@ -29,6 +30,19 @@ func New(stateDir string, launcher Launcher, tools ...toolregistry.Tool) (http.H
 // NewWithTools binds scoped tools from source. With a plugin host, installs,
 // upgrades and removals bind while the service runs, until the host closes.
 func NewWithTools(stateDir string, launcher Launcher, source ToolSource) (http.Handler, error) {
+	return newWithContributions(stateDir, launcher, source, contributions.New())
+}
+
+// newWithContributions registers the policy boundary before opening state,
+// starting workers, or exposing the registry to a plugin host.
+func newWithContributions(stateDir string, launcher Launcher, source ToolSource, registry *contributions.Registry) (http.Handler, error) {
+	if err := registerSystemPluginPoints(registry); err != nil {
+		var operationErr *operationRegistrationError
+		if errors.As(err, &operationErr) {
+			return nil, err
+		}
+		log.Printf("a system plugin's extension points did not register: %v", err)
+	}
 	binding, err := newToolBinding(stateDir, source)
 	if err != nil {
 		return nil, err
@@ -59,7 +73,7 @@ func NewWithTools(stateDir string, launcher Launcher, source ToolSource) (http.H
 	s.mu.Lock()
 	bus := s.eventBus()
 	s.mu.Unlock()
-	pluginRoutes := newPluginRoutes(stateDir, binding, s.syncTools, bus)
+	pluginRoutes := bindPluginRoutes(stateDir, binding, s.syncTools, bus, registry, systemContributionProblems)
 	operations := &operationRoutes{}
 	noticeSources := notices.Reader{catalogNoticeSource(), notices.PluginSource()}
 	(&noticeRoutes{stateDir: stateDir, bus: bus, sources: noticeSources}).register(mux)
@@ -76,10 +90,6 @@ func NewWithTools(stateDir string, launcher Launcher, source ToolSource) (http.H
 		go s.watchTools(source.Plugins.Done())
 	}
 	return &operationHandler{routeMux: mux, operations: operations, contributions: pluginRoutes.contributions}, nil
-}
-
-func newPluginRoutes(stateDir string, binding *toolBinding, sync func(), bus *events.Bus) *pluginRoutes {
-	return bindPluginRoutes(stateDir, binding, sync, bus, systemContributionProblems)
 }
 
 // systemContributionProblems combines each feature's diagnostics without
@@ -135,10 +145,19 @@ func (s *service) registerSystemPluginRoutes(mux *routeMux, stateDir string, lau
 // entry is published at once and never waits. A point's owner declares before
 // another system plugin contributes to it. One plugin's failure does not stop
 // the others; the error joins them all.
+type operationRegistrationError struct{ err error }
+
+func (e *operationRegistrationError) Error() string {
+	return fmt.Sprintf("operations registration: %v", e.err)
+}
+func (e *operationRegistrationError) Unwrap() error { return e.err }
+
 func registerSystemPluginPoints(registry *contributions.Registry) error {
 	var failed []error
+	if err := registerOperationPoints(registry); err != nil {
+		failed = append(failed, &operationRegistrationError{err: err})
+	}
 	for _, register := range []func(*contributions.Registry) error{
-		registerOperationPoints,
 		registerHarnessesPlugin,
 		registerAgentsPoints,
 		registerNeedsYouPoints,

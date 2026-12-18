@@ -131,6 +131,7 @@ func (r *Registry) Declare(owner Owner, points []Point) (int, error) {
 	for _, s := range r.owners {
 		r.check(s)
 	}
+	r.recomputeAdmission()
 	r.changed()
 	return r.revision, nil
 }
@@ -142,9 +143,41 @@ func (r *Registry) Problems(ownerID string) []Problem {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if s := r.owners[ownerID]; s != nil {
-		return slices.Clone(s.problems)
+		out := slices.Clone(s.problems)
+		if r.admissionFailed {
+			for point, values := range s.byPoint {
+				if r.admissionPoints[point] && len(values) > 0 {
+					out = append(out, Problem{Point: point, Entry: -1, Reason: "admission group unavailable"})
+				}
+			}
+			slices.SortFunc(out, compareAdmissionProblems)
+			return out
+		}
+		for point, values := range s.accepted {
+			for _, value := range values {
+				ref := AdmissionRef{Owner: ownerID, Point: point, Index: value.Index}
+				if reason, ok := r.admissionBlocks[ref]; ok {
+					out = append(out, Problem{Point: point, Entry: value.Index, Reason: reason})
+				}
+			}
+		}
+		slices.SortFunc(out, compareAdmissionProblems)
+		return out
 	}
 	return nil
+}
+
+func compareAdmissionProblems(a, b Problem) int {
+	if n := strings.Compare(a.Point, b.Point); n != 0 {
+		return n
+	}
+	if a.Entry < b.Entry {
+		return -1
+	}
+	if a.Entry > b.Entry {
+		return 1
+	}
+	return strings.Compare(a.Reason, b.Reason)
 }
 
 func compilePoint(owner Owner, p Point) (declared, error) {
@@ -232,10 +265,14 @@ func (r *Registry) schemaFor(s *set, point string) (*jsonschema.Resolved, *Probl
 // check sorts the set's entries into those it publishes and those it holds
 // back. The caller holds r.mu.
 func (r *Registry) check(s *set) {
-	s.accepted, s.problems = map[string][]json.RawMessage{}, nil
+	s.accepted, s.problems = map[string][]acceptedEntry{}, nil
 	for _, point := range slices.Sorted(maps.Keys(s.byPoint)) {
 		schema, refused := r.schemaFor(s, point)
 		for i, value := range s.byPoint[point] {
+			if point == r.admissionStrict && i < len(s.admission[point]) && s.admission[point][i].Reason != "" {
+				s.problems = append(s.problems, Problem{Point: point, Entry: i, Reason: s.admission[point][i].Reason})
+				continue
+			}
 			if refused == nil {
 				var document any
 				err := json.Unmarshal(value, &document)
@@ -243,7 +280,7 @@ func (r *Registry) check(s *set) {
 					err = schema.Validate(document)
 				}
 				if err == nil {
-					s.accepted[point] = append(s.accepted[point], value)
+					s.accepted[point] = append(s.accepted[point], acceptedEntry{Index: i, Value: value})
 					continue
 				}
 				s.problems = append(s.problems, Problem{Point: point, Entry: i, Reason: "does not match the point's schema: " + err.Error()})

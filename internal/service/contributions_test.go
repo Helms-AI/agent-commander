@@ -13,9 +13,18 @@ import (
 	"time"
 
 	"agentcommander/internal/contributions"
+	"agentcommander/internal/events"
 	"agentcommander/internal/plugins"
 	pluginapi "agentcommander/plugin-api"
 )
+
+func newPluginRoutes(stateDir string, binding *toolBinding, sync func(), bus *events.Bus) *pluginRoutes {
+	registry := contributions.New()
+	if err := registerSystemPluginPoints(registry); err != nil {
+		panic(err)
+	}
+	return bindPluginRoutes(stateDir, binding, sync, bus, registry, systemContributionProblems)
+}
 
 func decodeSnapshot(t *testing.T, raw []byte) pluginapi.ContributionSnapshot {
 	t.Helper()

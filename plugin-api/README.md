@@ -63,6 +63,7 @@ Behaviour stays hand-written, in extensions: `CommanderToolCatalog.swift` and `M
 | `page-view`, `page-source` | The page and data frames the owner routes send the app |
 | `service-routes.schema.json`, `catalog/service-routes.json` | Every service route: shapes, the auth classes the service enforces at registration, what its handler checks after that (`today`), and where that is still looser than the class (`gap`) |
 | `operation-entry.schema.json` | Versioned operation metadata contributed to the `operations.entries` system extension point |
+| `operation-entry-v2.schema.json` | Operation metadata for `operations.entries_v2`, allowing object or array result schemas |
 
 The `commander.operations` system owner declares `operations.entries`. A system
 or third-party plugin can contribute a descriptor there. The entry names an
@@ -75,6 +76,48 @@ The installed-plugin report includes problems from that validation alongside
 other contribution problems. A future consumer must validate the handler
 binding, and the handler must enforce the caller's actual authority. CLI and MCP
 general generation from these entries is not implemented yet.
+
+The separate `operations.entries_v2` point preserves the v1 contract. Its
+entry's `version` still identifies the operation, not the point contract. A v2
+result is an object schema or an array schema with an `items` schema. Before
+registry compaction, a compiled Operations policy limits v2 input at `Put` to
+64 KiB, 32 levels and 2048 JSON tokens; number tokens are bounded to 128 bytes
+and exponents to magnitude 308. Upstream steps may already have decoded or
+re-encoded the input, so this does not bound original manifest bytes. The policy
+rejects duplicate decoded keys and invalid Unicode and checks the three schemas
+against a locally pinned draft 2020-12 metaschema and restricted keyword profile.
+Unknown schema keywords, case aliases, unsupported dialects and non-local refs
+are refused; property and definition names and literal data remain case-sensitive.
+The library treats `format` as an annotation. These checks do not claim complete
+JSON Schema implementation.
+For metadata validation only, exact bounded number sign and integrality are
+mapped to a temporary metaschema shape; literal data and the contributed schema
+bytes are retained. The shape is never published or executed. The library's
+resolved form can round numeric constants and constraints (for example,
+`9007199254740993`), so numeric consumer fidelity remains unverified. Its
+decoder also rejects some valid JSON Schema numbers, including `minItems: 1e0`,
+`minItems: 2147483648` and `maximum: 2e308`.
+
+The registry withholds invalid v2 entries before publishing snapshots and
+compares the operation identities across both points. A held v2 with a known
+ID and version quarantines that key; an unknown version quarantines the ID,
+and an unknown ID quarantines the contributor's namespace. Plugin namespaces
+can overlap, so a parent's ambiguous entry can also withhold a child's entry.
+When v2 entries are present, held or waiting v1 entries are also considered
+for collisions. A v1-only registration retains the prior behavior. Case-folded
+aliases of identity keys make the corresponding identity field ambiguous.
+Overflow or a policy panic withholds the whole group. Registrations admit at
+most 32 v2 entries per owner and the group is limited to 512 entries. Older
+hosts hold an undeclared point as waiting. If the policy is installed after v2
+values were already normalized, those entries require resubmission. The point
+declaration can be retried after a conflict is removed: reinstalling the same
+stateless compiled policy, owner and scope is a no-op and does not re-admit
+historical values. A different policy or scope cannot replace it. Snapshots and
+diagnostics are committed together per registry mutation, not across an
+entire plugin-generation sync; separate reads may observe different revisions.
+V2 descriptors are metadata only: no v2 executable binding is advertised until
+the binding and inventory contracts carry and verify point identity. This work
+must be integrated with the separate device-transport binding work (#569).
 
 `service.OperationBindings` supplies an in-process view of descriptions that
 match a system feature's route registration. It reports missing, duplicate or
